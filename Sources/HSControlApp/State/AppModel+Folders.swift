@@ -1,0 +1,227 @@
+import Foundation
+import AppKit
+import HSControlCore
+import Observation
+
+/// Bài (Folder) và Library: chuyển Bài, nhân bản, xoá, import file audio.
+///
+/// Tất cả state ở đây thuộc @MainActor của AppModel; tách file chỉ để giữ mỗi file < 500 dòng.
+extension AppModel {
+
+    // MARK: - Thư viện file
+
+    func cachedSongURL(_ songID: UUID) -> URL? {
+        songURLs[songID]
+    }
+
+    /// Đẩy toàn bộ mapping sang hub để engine tra được từ background queue.
+    func syncHubSongURLs() {
+        for (songID, url) in songURLs { hub.setSongURL(url, for: songID) }
+        hub.setTargets(targets)
+        hub.setMonitor(enabled: monitorEnabled, paused: monitorPaused)
+    }
+
+    func resolveLibraryURLs() {
+        for song in project.library where songURLs[song.id] == nil {
+            guard !song.bookmark.isEmpty else { continue }
+            do {
+                let resolved = try BookmarkStore.resolveStoppable(song.bookmark)
+                songURLs[song.id] = resolved.url
+                hub.setSongURL(resolved.url, for: song.id)
+                securityScopes[song.id] = resolved.stop
+            } catch {
+                continue
+            }
+        }
+    }
+
+    /// Import file audio: tạo Bookmark + probe metadata ở background.
+    func importSongs(urls: [URL]) {
+        for url in urls {
+            let didAccess = url.startAccessingSecurityScopedResource()
+            do {
+                let bookmark = try BookmarkStore.makeBookmark(for: url)
+                let probe = try AudioProbe.probe(url: url)
+                let song = Song(
+                    name: url.lastPathComponent,
+                    bookmark: bookmark,
+                    relativeHint: url.lastPathComponent,
+                    duration: probe.duration,
+                    sampleRate: probe.sampleRate,
+                    channelCount: probe.channelCount,
+                    fileSize: probe.fileSize
+                )
+                project.library.append(song)
+                songURLs[song.id] = url
+                hub.setSongURL(url, for: song.id)
+                if didAccess {
+                    let captured = url
+                    securityScopes[song.id] = { captured.stopAccessingSecurityScopedResource() }
+                }
+                markDirty()
+            } catch {
+                statusMessage = Loc.t("status.importFailed") + ": \(url.lastPathComponent)"
+            }
+        }
+        saveAutosaveSoon()
+    }
+
+    func removeSong(_ songID: UUID) {
+        // Xoá khỏi Library không xoá file; các Bài tham chiếu sẽ mất tiếng cho tới khi thêm lại.
+        project.library.removeAll { $0.id == songID }
+        songURLs.removeValue(forKey: songID)
+        hub.removeSongURL(for: songID)
+        securityScopes.removeValue(forKey: songID)
+        markDirty()
+    }
+
+    /// Thêm clip vào lane audio hiện có. Mỗi lần thả là một instance mới.
+    func addAudioClip(songID: UUID, laneID: UUID, atTimelineSeconds: Double, type: AudioClipType = .music) {
+        guard var folder = activeFolder else { return }
+        let duration = project.song(withID: songID)?.duration ?? 0
+        guard duration > 0 else { return }
+        let clip = AudioClip(
+            songID: songID,
+            laneID: laneID,
+            type: type,
+            timelineStart: max(0, atTimelineSeconds),
+            sourceStart: 0,
+            sourceEnd: duration
+        )
+        folder.audioClips.append(clip)
+        commitFolder(folder, label: Loc.t("undo.addClip"))
+        selectedClipID = clip.id
+    }
+
+    // MARK: - Bài
+
+    var activeFolder: Folder? {
+        project.folder(withID: selectedFolderID ?? project.activeSongID)
+    }
+
+    func selectFolder(_ id: UUID) {
+        guard project.songs.contains(where: { $0.id == id }) else { return }
+        selectedFolderID = id
+        project.activeSongID = id
+        selectedCueIDs.removeAll()
+        selectedClipID = nil
+        engine.selectFolder(id: id)
+        refreshTransport()
+        markDirty()
+    }
+
+    func addFolder() {
+        let index = project.songs.count + 1
+        let folder = Folder(name: "\(Loc.t("song.defaultName")) \(index)")
+        project.songs.append(folder)
+        selectedFolderID = folder.id
+        project.activeSongID = folder.id
+        engine.setProject(project, resetTransport: false)
+        engine.selectFolder(id: folder.id)
+        markDirty()
+    }
+
+    func duplicateFolder(_ id: UUID) {
+        guard let source = project.folder(withID: id) else { return }
+        var copy = source
+        copy.id = UUID()
+        copy.name = source.name + " copy"
+        // Placement/audio clip là instance mới: không chia sẻ ID với Bài gốc.
+        let cueMap = Dictionary(uniqueKeysWithValues: source.cues.map { ($0.id, UUID()) })
+        copy.cues = source.cues.map { cue in
+            var newCue = cue
+            newCue.id = cueMap[cue.id] ?? UUID()
+            return newCue
+        }
+        copy.placements = source.placements.compactMap { placement in
+            guard let newCueID = cueMap[placement.cueID] else { return nil }
+            var newPlacement = placement
+            newPlacement.id = UUID()
+            newPlacement.cueID = newCueID
+            return newPlacement
+        }
+        copy.audioClips = source.audioClips.map { clip in
+            var newClip = clip
+            newClip.id = UUID()
+            return newClip
+        }
+        project.songs.append(copy)
+        markDirty()
+    }
+
+    func deleteFolder(_ id: UUID) {
+        // Không xoá file trong Library.
+        undoHistories.removeValue(forKey: id)
+        project.removeFolder(id: id)
+        if selectedFolderID == id {
+            selectedFolderID = project.activeSongID
+            engine.selectFolder(id: selectedFolderID ?? id)
+        }
+        markDirty()
+    }
+
+    func toggleFolderVisibility(_ id: UUID) {
+        guard let index = project.songs.firstIndex(where: { $0.id == id }) else { return }
+        project.songs[index].isHidden.toggle()
+        markDirty()
+    }
+
+    // MARK: - Ghi thay đổi Bài
+
+    /// Mọi thay đổi nội dung Bài đều qua đây: một undo step + autosave debounce.
+    ///
+    /// Trong lúc kéo (interactionSnapshot != nil) KHÔNG ghi undo mỗi lần di chuột —
+    /// nếu không một cú kéo sẽ tạo hàng trăm bước hoàn tác.
+    func commitFolder(_ folder: Folder, label: String) {
+        guard folder.id == activeFolderID else { return }
+        if interactionSnapshot == nil, let previous = activeFolder {
+            undoHistory(for: previous.id).record(previous, label: label)
+        }
+        project.updateFolder(folder)
+        engine.updateActiveFolder(folder)
+        ensureRecLane(folderID: folder.id)
+        contentRevision &+= 1
+        markDirty()
+    }
+
+    var activeFolderID: UUID? {
+        selectedFolderID ?? project.activeSongID
+    }
+
+    func ensureRecLane(folderID: UUID) {
+        guard let index = project.songs.firstIndex(where: { $0.id == folderID }) else { return }
+        if project.songs[index].recLaneID == nil {
+            project.songs[index].recLaneID = project.songs[index].lanes.first { $0.kind == .record }?.id
+        }
+    }
+
+    func undoHistory(for folderID: UUID) -> UndoHistory {
+        if let existing = undoHistories[folderID] { return existing }
+        let history = UndoHistory()
+        undoHistories[folderID] = history
+        return history
+    }
+
+    var canUndo: Bool { activeFolderID.map { undoHistory(for: $0).canUndo } ?? false }
+    var canRedo: Bool { activeFolderID.map { undoHistory(for: $0).canRedo } ?? false }
+    var undoTitle: String? { activeFolderID.flatMap { undoHistory(for: $0).undoLabel } }
+
+    func undo() {
+        guard let folder = activeFolder else { return }
+        guard let entry = undoHistory(for: folder.id).undo(current: folder) else { return }
+        project.updateFolder(entry.folder)
+        engine.updateActiveFolder(entry.folder)
+        refreshTransport()
+        markDirty()
+    }
+
+    func redo() {
+        guard let folder = activeFolder else { return }
+        guard let entry = undoHistory(for: folder.id).redo(current: folder) else { return }
+        project.updateFolder(entry.folder)
+        engine.updateActiveFolder(entry.folder)
+        refreshTransport()
+        markDirty()
+    }
+
+}

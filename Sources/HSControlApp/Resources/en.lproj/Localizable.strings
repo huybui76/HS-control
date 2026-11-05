@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>app.untitled</key>
+	<string>Untitled</string>
+	<key>audio.cutAtPlayhead</key>
+	<string>Cut at playhead</string>
+	<key>audio.fadeIn</key>
+	<string>Fade In</string>
+	<key>audio.fadeOut</key>
+	<string>Fade Out</string>
+	<key>audio.missing</key>
+	<string>Missing file</string>
+	<key>audio.mute</key>
+	<string>Mute</string>
+	<key>audio.sourceEnd</key>
+	<string>Source End</string>
+	<key>audio.sourceStart</key>
+	<string>Source Start</string>
+	<key>audio.start</key>
+	<string>Start</string>
+	<key>audio.volume</key>
+	<string>Volume</string>
+	<key>clock.monotonic</key>
+	<string>Monotonic clock</string>
+	<key>clock.music</key>
+	<string>Music clock</string>
+	<key>clock.sfx</key>
+	<string>SFX clock</string>
+	<key>common.cancel</key>
+	<string>Cancel</string>
+	<key>common.close</key>
+	<string>Close</string>
+	<key>convert.bitrate</key>
+	<string>Bitrate</string>
+	<key>convert.cancel</key>
+	<string>Cancel</string>
+	<key>convert.cancelled</key>
+	<string>Conversion cancelled</string>
+	<key>convert.cancelledState</key>
+	<string>Cancelled</string>
+	<key>convert.channels</key>
+	<string>Channels</string>
+	<key>convert.chooseOutput</key>
+	<string>Choose output folder</string>
+	<key>convert.concurrent</key>
+	<string>Max 2 jobs at once</string>
+	<key>convert.done</key>
+	<string>Conversion finished</string>
+	<key>convert.failed</key>
+	<string>Failed</string>
+	<key>convert.finished</key>
+	<string>Done</string>
+	<key>convert.format</key>
+	<string>Format</string>
+	<key>convert.noFFmpeg</key>
+	<string>ffmpeg not found. Install with: brew install ffmpeg</string>
+	<key>convert.noFFprobe</key>
+	<string>ffprobe not found.</string>
+	<key>convert.noOutput</key>
+	<string>No output folder selected.</string>
+	<key>convert.pause</key>
+	<string>Pause</string>
+	<key>convert.pending</key>
+	<string>Pending</string>
+	<key>convert.preserveStructure</key>
+	<string>Preserve folder structure</string>
+	<key>convert.resume</key>
+	<string>Resume</string>
+	<key>convert.running</key>
+	<string>Running</string>
+	<key>convert.sampleRate</key>
+	<string>Sample rate</string>
+	<key>convert.start</key>
+	<string>Start</string>
+	<key>cue.search</key>
+	<string>Search cues…</string>
+	<key>info.next</key>
+	<string>NEXT</string>
+	<key>info.remain</key>
+	<string>REMAIN</string>
+	<key>inspector.address</key>
+	<string>OSC Address</string>
+	<key>inspector.apply</key>
+	<string>Apply</string>
+	<key>inspector.args</key>
+	<string>OSC Args</string>
+	<key>inspector.duration</key>
+	<string>Duration</string>
+	<key>inspector.empty</key>
+	<string>Select a cue or clip to edit</string>
+	<key>inspector.enabled</key>
+	<string>Enabled</string>
+	<key>inspector.mode</key>
+	<string>Mode</string>
+	<key>inspector.name</key>
+	<string>Name</string>
+	<key>inspector.note</key>
+	<string>Note</string>
+	<key>inspector.trigger</key>
+	<string>Trigger</string>
+	<key>left.cues</key>
+	<string>CUE</string>
+	<key>left.library</key>
+	<string>LIBRARY</string>
+	<key>left.songs</key>
+	<string>SONGS</string>
+	<key>library.addToTimeline</key>
+	<string>Add to timeline</string>
+	<key>library.import</key>
+	<string>Import files</string>
+	<key>library.preview</key>
+	<string>Preview</string>
+	<key>library.remove</key>
+	<string>Remove from Library</string>
+	<key>library.restart</key>
+	<string>Restart</string>
+	<key>library.search</key>
+	<string>Search files…</string>
+	<key>menu.copy</key>
+	<string>Copy</string>
+	<key>menu.cut</key>
+	<string>Cut</string>
+	<key>menu.delete</key>
+	<string>Delete</string>
+	<key>menu.duplicate</key>
+	<string>Duplicate</string>
+	<key>menu.edit</key>
+	<string>Cue Edit</string>
+	<key>menu.follow</key>
+	<string>Follow playhead</string>
+	<key>menu.loop</key>
+	<string>Loop</string>
+	<key>menu.newProject</key>
+	<string>New Project</string>
+	<key>menu.open</key>
+	<string>Open…</string>
+	<key>menu.paste</key>
+	<string>Paste</string>
+	<key>menu.playPause</key>
+	<string>Play / Pause</string>
+	<key>menu.redo</key>
+	<string>Redo</string>
+	<key>menu.save</key>
+	<string>Save</string>
+	<key>menu.saveAs</key>
+	<string>Save As…</string>
+	<key>menu.selectAll</key>
+	<string>Select All</string>
+	<key>menu.small</key>
+	<string>SMALL Window</string>
+	<key>menu.stop</key>
+	<string>Stop</string>
+	<key>menu.toggleRecord</key>
+	<string>Toggle REC</string>
+	<key>menu.tools</key>
+	<string>Tools</string>
+	<key>menu.transport</key>
+	<string>Transport</string>
+	<key>menu.undo</key>
+	<string>Undo</string>
+	<key>menu.view</key>
+	<string>Timeline</string>
+	<key>menu.zoomIn</key>
+	<string>Zoom In</string>
+	<key>menu.zoomOut</key>
+	<string>Zoom Out</string>
+	<key>midi.bounce</key>
+	<string>Send OSC immediately (Bounce)</string>
+	<key>midi.noDevices</key>
+	<string>No MIDI devices</string>
+	<key>midi.startFailed</key>
+	<string>Could not start MIDI</string>
+	<key>mon.addCue</key>
+	<string>Create cue here</string>
+	<key>mon.clear</key>
+	<string>Clear</string>
+	<key>mon.disabled</key>
+	<string>Monitor is off.
+Turn it on to start receiving.</string>
+	<key>mon.empty</key>
+	<string>No messages yet</string>
+	<key>mon.enable</key>
+	<string>Enable</string>
+	<key>mon.filter</key>
+	<string>Filter</string>
+	<key>mon.pause</key>
+	<string>Pause</string>
+	<key>monitor.outgoing</key>
+	<string>Outgoing</string>
+	<key>osc.apply</key>
+	<string>Apply</string>
+	<key>osc.connections</key>
+	<string>Connections</string>
+	<key>osc.decoded</key>
+	<string>Decoded</string>
+	<key>osc.dropped</key>
+	<string>Dropped</string>
+	<key>osc.gateHint</key>
+	<string>REC/MON/LEARN all off: packets are counted only, never decoded.</string>
+	<key>osc.listen</key>
+	<string>Listen port</string>
+	<key>osc.listening</key>
+	<string>Listening</string>
+	<key>osc.packets</key>
+	<string>Packets</string>
+	<key>osc.send</key>
+	<string>Send</string>
+	<key>osc.sent</key>
+	<string>Sent to</string>
+	<key>osc.stats</key>
+	<string>Statistics</string>
+	<key>osc.stopped</key>
+	<string>Stopped</string>
+	<key>osc.targets</key>
+	<string>Targets</string>
+	<key>osc.test</key>
+	<string>Test OSC</string>
+	<key>osc.testReceiver</key>
+	<string>Test OSC</string>
+	<key>osc.unverified</key>
+	<string>unverified</string>
+	<key>osc.verified</key>
+	<string>verified</string>
+	<key>osc.verifyFailed</key>
+	<string>verify failed</string>
+	<key>osc.verifyHelp</key>
+	<string>Two-way verify</string>
+	<key>osc.verifying</key>
+	<string>verifying…</string>
+	<key>panel.monitor</key>
+	<string>MON</string>
+	<key>panel.osc</key>
+	<string>OSC</string>
+	<key>panel.record</key>
+	<string>REC</string>
+	<key>quit.recordingBody</key>
+	<string>A REC session is running. Stop and quit?</string>
+	<key>quit.recordingTitle</key>
+	<string>Recording</string>
+	<key>quit.stopAndQuit</key>
+	<string>Stop and Quit</string>
+	<key>rec.chip.bounce</key>
+	<string>Bounce OSC</string>
+	<key>rec.chip.dedupe</key>
+	<string>Dedupe</string>
+	<key>rec.chip.midi</key>
+	<string>MIDI</string>
+	<key>rec.chip.overdub</key>
+	<string>Overdub</string>
+	<key>rec.chip.overwrite</key>
+	<string>Overwrite</string>
+	<key>rec.filter</key>
+	<string>Filter</string>
+	<key>rec.filter.all</key>
+	<string>All (skip noise)</string>
+	<key>rec.lane</key>
+	<string>Record lane</string>
+	<key>rec.midi</key>
+	<string>MIDI</string>
+	<key>rec.noteMode</key>
+	<string>Cue type</string>
+	<key>rec.noteMode.auto</key>
+	<string>Auto (0.5s)</string>
+	<key>rec.source</key>
+	<string>Source</string>
+	<key>rec.start</key>
+	<string>Start recording</string>
+	<key>rec.stop</key>
+	<string>Stop recording</string>
+	<key>rec.template</key>
+	<string>Template</string>
+	<key>settings.endMode</key>
+	<string>Playback end</string>
+	<key>settings.language</key>
+	<string>Language</string>
+	<key>settings.loop</key>
+	<string>Loop</string>
+	<key>settings.midi</key>
+	<string>MIDI</string>
+	<key>settings.playback</key>
+	<string>Playback</string>
+	<key>settings.smpte</key>
+	<string>SMPTE Input (no decode)</string>
+	<key>settings.ui</key>
+	<string>Interface</string>
+	<key>small.next</key>
+	<string>NEXT</string>
+	<key>small.pin</key>
+	<string>Always on top</string>
+	<key>small.playing</key>
+	<string>PLAYING</string>
+	<key>small.remain</key>
+	<string>REMAIN</string>
+	<key>small.stopped</key>
+	<string>STOPPED</string>
+	<key>small.title</key>
+	<string>HS CONTROL · SMALL</string>
+	<key>song.add</key>
+	<string>Add song</string>
+	<key>song.defaultName</key>
+	<string>Song</string>
+	<key>song.delete</key>
+	<string>Delete song</string>
+	<key>song.duplicate</key>
+	<string>Duplicate song</string>
+	<key>speed.label</key>
+	<string>Speed</string>
+	<key>status.importFailed</key>
+	<string>Could not import file</string>
+	<key>status.openFailed</key>
+	<string>Could not open project</string>
+	<key>status.opened</key>
+	<string>Project opened</string>
+	<key>status.portFailed</key>
+	<string>Could not listen on port</string>
+	<key>status.recOff</key>
+	<string>REC off</string>
+	<key>status.recOn</key>
+	<string>Recording</string>
+	<key>status.saveFailed</key>
+	<string>Could not save</string>
+	<key>status.saved</key>
+	<string>Saved</string>
+	<key>timeline.empty</key>
+	<string>Drop audio files onto an A lane, or press Play to start</string>
+	<key>topbar.convert</key>
+	<string>Convert</string>
+	<key>topbar.convertHelp</key>
+	<string>Convert audio with ffmpeg</string>
+	<key>topbar.small</key>
+	<string>SMALL</string>
+	<key>topbar.smallHelp</key>
+	<string>Open SMALL window</string>
+	<key>undo.addClip</key>
+	<string>Add clip</string>
+	<key>undo.addCue</key>
+	<string>Add cue</string>
+	<key>undo.cutClip</key>
+	<string>Cut clip</string>
+	<key>undo.cutCue</key>
+	<string>Cut cue</string>
+	<key>undo.deleteClip</key>
+	<string>Delete clip</string>
+	<key>undo.deleteCue</key>
+	<string>Delete cue</string>
+	<key>undo.duplicateClip</key>
+	<string>Duplicate clip</string>
+	<key>undo.editClip</key>
+	<string>Edit clip</string>
+	<key>undo.editCue</key>
+	<string>Edit cue</string>
+	<key>undo.moveClip</key>
+	<string>Move clip</string>
+	<key>undo.moveCue</key>
+	<string>Move cue</string>
+	<key>undo.pasteClip</key>
+	<string>Paste clip</string>
+	<key>undo.pasteCue</key>
+	<string>Paste cue</string>
+	<key>undo.recordMIDI</key>
+	<string>Record MIDI</string>
+	<key>undo.recordSession</key>
+	<string>REC session</string>
+	<key>undo.trimClip</key>
+	<string>Trim clip</string>
+	<key>window.main</key>
+	<string>HS CONTROL</string>
+</dict>
+</plist>

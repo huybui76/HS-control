@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>app.untitled</key>
+	<string>Chưa đặt tên</string>
+	<key>audio.cutAtPlayhead</key>
+	<string>Cắt tại thanh đỏ</string>
+	<key>audio.fadeIn</key>
+	<string>Fade vào</string>
+	<key>audio.fadeOut</key>
+	<string>Fade ra</string>
+	<key>audio.missing</key>
+	<string>Thiếu file</string>
+	<key>audio.mute</key>
+	<string>Tắt tiếng</string>
+	<key>audio.sourceEnd</key>
+	<string>Source End</string>
+	<key>audio.sourceStart</key>
+	<string>Source Start</string>
+	<key>audio.start</key>
+	<string>Bắt đầu</string>
+	<key>audio.volume</key>
+	<string>Âm lượng</string>
+	<key>clock.monotonic</key>
+	<string>Đồng hồ nội bộ</string>
+	<key>clock.music</key>
+	<string>Nhạc dẫn nhịp</string>
+	<key>clock.sfx</key>
+	<string>SFX dẫn nhịp</string>
+	<key>common.cancel</key>
+	<string>Huỷ</string>
+	<key>common.close</key>
+	<string>Đóng</string>
+	<key>convert.bitrate</key>
+	<string>Bitrate</string>
+	<key>convert.cancel</key>
+	<string>Huỷ</string>
+	<key>convert.cancelled</key>
+	<string>Đã huỷ chuyển đổi</string>
+	<key>convert.cancelledState</key>
+	<string>Đã huỷ</string>
+	<key>convert.channels</key>
+	<string>Kênh</string>
+	<key>convert.chooseOutput</key>
+	<string>Chọn thư mục ra</string>
+	<key>convert.concurrent</key>
+	<string>Tối đa 2 job cùng lúc</string>
+	<key>convert.done</key>
+	<string>Chuyển đổi xong</string>
+	<key>convert.failed</key>
+	<string>Lỗi</string>
+	<key>convert.finished</key>
+	<string>Xong</string>
+	<key>convert.format</key>
+	<string>Định dạng</string>
+	<key>convert.noFFmpeg</key>
+	<string>Không tìm thấy ffmpeg. Cài bằng: brew install ffmpeg</string>
+	<key>convert.noFFprobe</key>
+	<string>Không tìm thấy ffprobe.</string>
+	<key>convert.noOutput</key>
+	<string>Chưa chọn thư mục đầu ra.</string>
+	<key>convert.pause</key>
+	<string>Tạm dừng</string>
+	<key>convert.pending</key>
+	<string>Chờ</string>
+	<key>convert.preserveStructure</key>
+	<string>Giữ cấu trúc thư mục</string>
+	<key>convert.resume</key>
+	<string>Tiếp tục</string>
+	<key>convert.running</key>
+	<string>Đang chạy</string>
+	<key>convert.sampleRate</key>
+	<string>Sample rate</string>
+	<key>convert.start</key>
+	<string>Bắt đầu</string>
+	<key>cue.search</key>
+	<string>Tìm cue…</string>
+	<key>info.next</key>
+	<string>NEXT</string>
+	<key>info.remain</key>
+	<string>REMAIN</string>
+	<key>inspector.address</key>
+	<string>OSC Address</string>
+	<key>inspector.apply</key>
+	<string>Áp dụng</string>
+	<key>inspector.args</key>
+	<string>OSC Args</string>
+	<key>inspector.duration</key>
+	<string>Độ dài</string>
+	<key>inspector.empty</key>
+	<string>Chọn một cue hoặc clip để chỉnh sửa</string>
+	<key>inspector.enabled</key>
+	<string>Bật</string>
+	<key>inspector.mode</key>
+	<string>Mode</string>
+	<key>inspector.name</key>
+	<string>Tên</string>
+	<key>inspector.note</key>
+	<string>Ghi chú</string>
+	<key>inspector.trigger</key>
+	<string>Kích hoạt</string>
+	<key>left.cues</key>
+	<string>CUE</string>
+	<key>left.library</key>
+	<string>LIBRARY</string>
+	<key>left.songs</key>
+	<string>BÀI</string>
+	<key>library.addToTimeline</key>
+	<string>Thêm vào timeline</string>
+	<key>library.import</key>
+	<string>Nhập file</string>
+	<key>library.preview</key>
+	<string>Nghe thử</string>
+	<key>library.remove</key>
+	<string>Xoá khỏi Library</string>
+	<key>library.restart</key>
+	<string>Về đầu</string>
+	<key>library.search</key>
+	<string>Tìm file…</string>
+	<key>menu.copy</key>
+	<string>Sao chép</string>
+	<key>menu.cut</key>
+	<string>Cắt</string>
+	<key>menu.delete</key>
+	<string>Xoá</string>
+	<key>menu.duplicate</key>
+	<string>Nhân bản</string>
+	<key>menu.edit</key>
+	<string>Sửa cue</string>
+	<key>menu.follow</key>
+	<string>Theo thanh đỏ</string>
+	<key>menu.loop</key>
+	<string>Lặp</string>
+	<key>menu.newProject</key>
+	<string>Dự án mới</string>
+	<key>menu.open</key>
+	<string>Mở…</string>
+	<key>menu.paste</key>
+	<string>Dán</string>
+	<key>menu.playPause</key>
+	<string>Phát / Tạm dừng</string>
+	<key>menu.redo</key>
+	<string>Làm lại</string>
+	<key>menu.save</key>
+	<string>Lưu</string>
+	<key>menu.saveAs</key>
+	<string>Lưu thành…</string>
+	<key>menu.selectAll</key>
+	<string>Chọn tất cả</string>
+	<key>menu.small</key>
+	<string>Cửa sổ SMALL</string>
+	<key>menu.stop</key>
+	<string>Dừng</string>
+	<key>menu.toggleRecord</key>
+	<string>Bật/tắt REC</string>
+	<key>menu.tools</key>
+	<string>Công cụ</string>
+	<key>menu.transport</key>
+	<string>Phát</string>
+	<key>menu.undo</key>
+	<string>Hoàn tác</string>
+	<key>menu.view</key>
+	<string>Dòng thời gian</string>
+	<key>menu.zoomIn</key>
+	<string>Phóng to</string>
+	<key>menu.zoomOut</key>
+	<string>Thu nhỏ</string>
+	<key>midi.bounce</key>
+	<string>Bắn OSC ngay (Bounce)</string>
+	<key>midi.noDevices</key>
+	<string>Không có thiết bị MIDI</string>
+	<key>midi.startFailed</key>
+	<string>Không khởi động được MIDI</string>
+	<key>mon.addCue</key>
+	<string>Tạo cue tại đây</string>
+	<key>mon.clear</key>
+	<string>Xoá</string>
+	<key>mon.disabled</key>
+	<string>Monitor đang tắt.
+Bật công tắc để bắt đầu nhận.</string>
+	<key>mon.empty</key>
+	<string>Chưa có message</string>
+	<key>mon.enable</key>
+	<string>Bật</string>
+	<key>mon.filter</key>
+	<string>Lọc</string>
+	<key>mon.pause</key>
+	<string>Tạm dừng</string>
+	<key>monitor.outgoing</key>
+	<string>Gửi đi</string>
+	<key>osc.apply</key>
+	<string>Áp dụng</string>
+	<key>osc.connections</key>
+	<string>Kết nối</string>
+	<key>osc.decoded</key>
+	<string>Đã decode</string>
+	<key>osc.dropped</key>
+	<string>Bỏ qua</string>
+	<key>osc.gateHint</key>
+	<string>REC/MON/LEARN đều tắt: packet chỉ được đếm, không decode.</string>
+	<key>osc.listen</key>
+	<string>Cổng nghe</string>
+	<key>osc.listening</key>
+	<string>Đang nghe</string>
+	<key>osc.packets</key>
+	<string>Packet nhận</string>
+	<key>osc.send</key>
+	<string>Gửi</string>
+	<key>osc.sent</key>
+	<string>Đã gửi tới</string>
+	<key>osc.stats</key>
+	<string>Thống kê</string>
+	<key>osc.stopped</key>
+	<string>Đã dừng</string>
+	<key>osc.targets</key>
+	<string>Target</string>
+	<key>osc.test</key>
+	<string>Gửi thử OSC</string>
+	<key>osc.testReceiver</key>
+	<string>Test OSC</string>
+	<key>osc.unverified</key>
+	<string>chưa xác thực</string>
+	<key>osc.verified</key>
+	<string>đã xác thực</string>
+	<key>osc.verifyFailed</key>
+	<string>xác thực thất bại</string>
+	<key>osc.verifyHelp</key>
+	<string>Xác thực hai chiều</string>
+	<key>osc.verifying</key>
+	<string>đang xác thực…</string>
+	<key>panel.monitor</key>
+	<string>MON</string>
+	<key>panel.osc</key>
+	<string>OSC</string>
+	<key>panel.record</key>
+	<string>GHI</string>
+	<key>quit.recordingBody</key>
+	<string>Phiên REC đang mở. Dừng và thoát?</string>
+	<key>quit.recordingTitle</key>
+	<string>Đang ghi</string>
+	<key>quit.stopAndQuit</key>
+	<string>Dừng và thoát</string>
+	<key>rec.chip.bounce</key>
+	<string>Bắn OSC</string>
+	<key>rec.chip.dedupe</key>
+	<string>Dọn trùng</string>
+	<key>rec.chip.midi</key>
+	<string>MIDI</string>
+	<key>rec.chip.overdub</key>
+	<string>Ghi thêm</string>
+	<key>rec.chip.overwrite</key>
+	<string>Ghi đè</string>
+	<key>rec.filter</key>
+	<string>Bộ lọc</string>
+	<key>rec.filter.all</key>
+	<string>Tất cả (bỏ nhiễu)</string>
+	<key>rec.lane</key>
+	<string>Lane ghi</string>
+	<key>rec.midi</key>
+	<string>MIDI</string>
+	<key>rec.noteMode</key>
+	<string>Kiểu cue</string>
+	<key>rec.noteMode.auto</key>
+	<string>Tự động (0,5s)</string>
+	<key>rec.source</key>
+	<string>Nguồn</string>
+	<key>rec.start</key>
+	<string>Bắt đầu ghi</string>
+	<key>rec.stop</key>
+	<string>Dừng ghi</string>
+	<key>rec.template</key>
+	<string>Template</string>
+	<key>settings.endMode</key>
+	<string>Hết phát</string>
+	<key>settings.language</key>
+	<string>Ngôn ngữ</string>
+	<key>settings.loop</key>
+	<string>Lặp</string>
+	<key>settings.midi</key>
+	<string>MIDI</string>
+	<key>settings.playback</key>
+	<string>Phát</string>
+	<key>settings.smpte</key>
+	<string>SMPTE Input (chưa decode)</string>
+	<key>settings.ui</key>
+	<string>Giao diện</string>
+	<key>small.next</key>
+	<string>NEXT</string>
+	<key>small.pin</key>
+	<string>Luôn trên cùng</string>
+	<key>small.playing</key>
+	<string>ĐANG CHẠY</string>
+	<key>small.remain</key>
+	<string>REMAIN</string>
+	<key>small.stopped</key>
+	<string>ĐÃ DỪNG</string>
+	<key>small.title</key>
+	<string>HS CONTROL · SMALL</string>
+	<key>song.add</key>
+	<string>Thêm Bài</string>
+	<key>song.defaultName</key>
+	<string>Bài</string>
+	<key>song.delete</key>
+	<string>Xoá Bài</string>
+	<key>song.duplicate</key>
+	<string>Nhân bản Bài</string>
+	<key>speed.label</key>
+	<string>Tốc độ</string>
+	<key>status.importFailed</key>
+	<string>Không nhập được file</string>
+	<key>status.openFailed</key>
+	<string>Không mở được dự án</string>
+	<key>status.opened</key>
+	<string>Đã mở dự án</string>
+	<key>status.portFailed</key>
+	<string>Không nghe được cổng</string>
+	<key>status.recOff</key>
+	<string>Đã tắt REC</string>
+	<key>status.recOn</key>
+	<string>Đang ghi</string>
+	<key>status.saveFailed</key>
+	<string>Không lưu được</string>
+	<key>status.saved</key>
+	<string>Đã lưu</string>
+	<key>timeline.empty</key>
+	<string>Thả file audio vào lane A, hoặc bấm Play để bắt đầu</string>
+	<key>topbar.convert</key>
+	<string>Chuyển nhạc</string>
+	<key>topbar.convertHelp</key>
+	<string>Chuyển đổi audio bằng ffmpeg</string>
+	<key>topbar.small</key>
+	<string>SMALL</string>
+	<key>topbar.smallHelp</key>
+	<string>Mở cửa sổ SMALL</string>
+	<key>undo.addClip</key>
+	<string>Thêm clip</string>
+	<key>undo.addCue</key>
+	<string>Thêm cue</string>
+	<key>undo.cutClip</key>
+	<string>Cắt clip</string>
+	<key>undo.cutCue</key>
+	<string>Cắt cue</string>
+	<key>undo.deleteClip</key>
+	<string>Xoá clip</string>
+	<key>undo.deleteCue</key>
+	<string>Xoá cue</string>
+	<key>undo.duplicateClip</key>
+	<string>Nhân bản clip</string>
+	<key>undo.editClip</key>
+	<string>Sửa clip</string>
+	<key>undo.editCue</key>
+	<string>Sửa cue</string>
+	<key>undo.moveClip</key>
+	<string>Dời clip</string>
+	<key>undo.moveCue</key>
+	<string>Dời cue</string>
+	<key>undo.pasteClip</key>
+	<string>Dán clip</string>
+	<key>undo.pasteCue</key>
+	<string>Dán cue</string>
+	<key>undo.recordMIDI</key>
+	<string>Ghi MIDI</string>
+	<key>undo.recordSession</key>
+	<string>Phiên REC</string>
+	<key>undo.trimClip</key>
+	<string>Trim clip</string>
+	<key>window.main</key>
+	<string>HS CONTROL</string>
+</dict>
+</plist>
