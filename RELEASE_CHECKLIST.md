@@ -64,15 +64,21 @@ Trạng thái tổng: **BLOCKED ở bước Signing/Notarization** (không có D
 
 ## Blocker để chuyển sang PASS
 
-1. Cài **Developer ID Application** certificate.
-2. `xcrun notarytool store-credentials hscontrol-notary ...`
-3. Chạy:
+Chẩn đoán M13.1 (2026-11-06): **0 signing identity**, không có Apple account trong Xcode,
+không có notary profile. Gatekeeper trên máy này = `assessments disabled`.
+
+1. Đăng nhập Apple Developer trong Xcode (cần **Apple Developer Program**).
+2. Cài **Developer ID Application** certificate **kèm private key**; xác nhận bằng
+   `security find-identity -v -p codesigning`.
+3. `xcrun notarytool store-credentials HSControlNotary --apple-id ... --team-id ... --password ...`
+   (nhập tương tác; không lưu mật khẩu vào script).
+4. Chạy:
    ```bash
    CODESIGN_IDENTITY="Developer ID Application: Ten (TEAMID)" \
-   NOTARY_PROFILE="hscontrol-notary" Scripts/make-dmg.sh
+   NOTARY_PROFILE="HSControlNotary" Scripts/make-dmg.sh
    ```
-4. Test cài đặt trên Mac thứ hai với Gatekeeper **bật**.
-5. Điền Submission ID + Gatekeeper status vào `M13_RELEASE_REPORT.md`.
+5. Test cài đặt trên Mac thứ hai với Gatekeeper **bật** (không dùng `xattr -d`).
+6. Điền Submission ID + Gatekeeper status vào `M13_RELEASE_REPORT.md`.
 
 ## Hạn chế phải giữ nguyên khi phát hành
 

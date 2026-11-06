@@ -198,6 +198,106 @@ Không thay đổi: model, `.hsc`, OSC, MIDI, timeline, audio, UI, hành vi vậ
 
 ---
 
+---
+
+# M13.1 — Developer ID & Notarization Setup (diagnostic only)
+
+Chạy ngày 2026-11-06. **Chỉ đọc, không tạo/xoá chứng chỉ, không sửa code ứng dụng.**
+
+## Kết quả kiểm tra
+
+| # | Hạng mục | Kết quả |
+|---|---|---|
+| 1 | Xcode | `/Applications/Xcode.app/Contents/Developer`, **26.3 (17C529)** — OK |
+| 2 | `xcrun notarytool` | **1.1.0 (39)** — OK |
+| 3 | `security find-identity -v -p codesigning` | **0 valid identities found** |
+| 4 | Developer ID Application | **0** |
+| 5 | Developer ID Installer | **0** |
+| 6 | Apple Development | **0** |
+| 7 | Apple Distribution | **0** |
+| 8 | Provisioning profiles | **0** (`~/Library/MobileDevice` + Xcode UserData) |
+| 9 | Apple account trong Xcode | **KHÔNG CÓ** — `DVTDeveloperAccountManagerAppleIDLists` = `{ "IDE.Identifiers.Prod" = ( ); }` |
+| 10 | Team ID | **KHÔNG XÁC ĐỊNH ĐƯỢC** (không có account/cert) |
+| 11 | Notary profile `HSControlNotary` | **KHÔNG TỒN TẠI** |
+| 12 | Notary profile `hscontrol-notary` | **KHÔNG TỒN TẠI** |
+| 13 | `.certSigningRequest` / `.p12` | Không có trong Desktop/Downloads |
+| 14 | Gatekeeper | **`assessments disabled`** |
+
+### Chứng chỉ hiện có trong login keychain
+
+Chỉ có chứng chỉ **không liên quan** tới Apple Developer:
+
+- `localhost` — *Renewed Vision* (Resolume)
+- `Adobe Content Certificate 10-7`, `10-8`, `Adobe Intermediate CA` (Adobe)
+
+Không có bất kỳ chứng chỉ nào của Apple.
+
+## Kết luận
+
+Không thể thực hiện STEP 4–STEP 12. Nguyên nhân **duy nhất**:
+
+> Máy này không có **Developer ID Application** certificate, không có Apple Developer
+> account trong Xcode, và không có notarytool credential profile.
+
+Đây là việc **chỉ chủ tài khoản Apple Developer làm được** (đăng nhập Apple ID, tạo
+certificate, tạo app-specific password). Không thể và không được giả lập.
+
+## Trạng thái M13.1
+
+```
+Signing identity:     MISSING  (Developer ID Application)
+Private key:          MISSING  (không có cert nên không có key)
+Team ID:              UNKNOWN
+Notary credentials:   MISSING  (không có profile nào)
+Hardened runtime:     NOT APPLIED (chưa có chứng chỉ để ký)
+Notarization:         BLOCKED
+Stapling:             BLOCKED
+Gatekeeper:           NOT TESTED (assessments disabled)
+Clean install (2nd Mac): BLOCKED (không có artifact đã ký + không có máy thứ hai)
+
+M13.1: BLOCKED
+```
+
+## Điều đã xác nhận nguyên vẹn
+
+- Commit baseline bảo vệ **`d0c396f`** vẫn tồn tại.
+- Working tree **sạch** — không có thay đổi code nào trong M13.1.
+- Fix M13 P0 trong `Theme.swift:containerBundle()` **vẫn còn**: `.lproj` nằm cạnh
+  `Bundle.main` (`Contents/Resources`) được ưu tiên; `Bundle.module` chỉ còn ở nhánh
+  `#if SWIFT_PACKAGE` mà bản đóng gói `.app` không bao giờ đi vào.
+- `269 tests / 43 suites PASS`, `0 warning`.
+- Artifact nội bộ cũ vẫn nguyên: `build/HS CONTROL-0.1.0.dmg`,
+  SHA-256 `e5b2ff57e1323cf340f40ece20528f412ad776b3459a2968990d07d320ef1b25`
+  — **vẫn ad-hoc, KHÔNG phát hành**.
+
+## Việc cần làm để mở khoá M13 (do chủ tài khoản thực hiện)
+
+1. **Đăng nhập Apple Developer** trong Xcode → Settings → Accounts
+   (hoặc tải `.cer` từ developer.apple.com rồi cài kèm private key).
+   Cần tư cách **Apple Developer Program** (trả phí) để có Developer ID.
+2. **Tạo + cài Developer ID Application certificate** (Xcode → Manage Certificates →
+   Developer ID Application, hoặc Certificates, Identifiers & Profiles trên web).
+3. Xác nhận:
+   ```bash
+   security find-identity -v -p codesigning
+   # phải thấy: "Developer ID Application: <Tên> (<TEAMID>)"
+   ```
+4. **Tạo app-specific password** tại appleid.apple.com rồi lưu credential:
+   ```bash
+   xcrun notarytool store-credentials HSControlNotary \
+     --apple-id "<apple-id>" --team-id "<TEAMID>" --password "<app-specific-password>"
+   ```
+   (Mật khẩu chỉ nhập tương tác, **không** đưa vào script/source.)
+5. Báo lại Team ID + tên identity. Khi đó chạy:
+   ```bash
+   CODESIGN_IDENTITY="Developer ID Application: <Tên> (<TEAMID>)" \
+   NOTARY_PROFILE="HSControlNotary" Scripts/make-dmg.sh
+   ```
+6. Bật Gatekeeper trên máy test thứ hai (`sudo spctl --master-enable`) — **không** bật/tắt
+   trên máy này để tạo PASS giả, và không dùng `xattr -d`.
+
+---
+
 ## Final Status
 
 ```

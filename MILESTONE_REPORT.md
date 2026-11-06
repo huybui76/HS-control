@@ -303,4 +303,18 @@ Không đánh dấu PASS cho phần chưa thực sự kiểm chứng được.
 > **M12 FIELD VALIDATION PASS** — physical MIDI controller interaction pending
 > **M13 BLOCKED** — release engineering xong, chờ Developer ID + Apple ID để ký và notarize
 
+## M13.1 — Developer ID & Notarization Setup
+
+Chẩn đoán chỉ-đọc ngày 2026-11-06. Xác nhận: Xcode 26.3 và `notarytool` hoạt động,
+nhưng **`security find-identity -p codesigning` = 0 identity**; không có Developer ID /
+Apple Development / Apple Distribution; không có Apple account trong Xcode;
+không có provisioning profile; không có notary profile; Gatekeeper = `assessments disabled`;
+chỉ có chứng chỉ Renewed Vision + Adobe (không liên quan).
+
+Không sửa code. Working tree sạch. Baseline `d0c396f` nguyên vẹn, fix P0 của M13 vẫn còn,
+269 test / 43 suite PASS, 0 warning.
+
+> **M13.1 BLOCKED** — thiếu Developer ID Application certificate + Apple Developer account
+> + notarytool credentials. Đây là bước chỉ chủ tài khoản Apple Developer thực hiện được.
+
 Artifact hiện tại ký ad-hoc, **chỉ dùng nội bộ, không phát hành**.
