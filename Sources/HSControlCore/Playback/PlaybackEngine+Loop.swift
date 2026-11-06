@@ -34,7 +34,7 @@ extension PlaybackEngine {
         let time = clock.currentFrame()
 
         // 1) Bắn cue đến hạn.
-        fireDueCues(cues: snapshot.cues, frame: time)
+        fireDueCues(cues: snapshot.cues, frame: time, revision: snapshot.revision)
 
         // 2) Duy trì voice audio.
         syncAudioVoices(snapshot: snapshot, settings: settings, frame: time)
@@ -46,8 +46,12 @@ extension PlaybackEngine {
         handlePlaybackBoundary(snapshot: snapshot, settings: settings, frame: updatedFrame)
     }
 
-    func fireDueCues(cues: [FlatCue], frame: Double) {
-        let due = scheduler.dueCues(cues, at: frame)
+    func fireDueCues(cues: [FlatCue], frame: Double, revision: UInt64? = nil) {
+        // Cue bị xoá trong lúc Piano đang mở: phải nhả note, nếu không Resolume treo clip.
+        let orphans = scheduler.takeOpenPiano(notIn: Set(cues.map(\.placement.id)))
+        for cue in orphans { sendCue(cue, isRelease: true, frame: frame) }
+
+        let due = scheduler.dueCues(cues, at: frame, revision: revision)
         for cue in due {
             // TODO(v2): Float automation playback — V1 KHÔNG phát lại Float.
             // Float chỉ được ghi/hiển thị/lưu; nếu fire ở đây sẽ gửi OSC sai giờ.
@@ -57,13 +61,23 @@ extension PlaybackEngine {
             }
             sendCue(cue, isRelease: false, frame: frame)
         }
-        let releases = scheduler.dueReleases(cues, at: frame)
+        let releases = scheduler.dueReleases(at: frame)
         for cue in releases {
             sendCue(cue, isRelease: true, frame: frame)
         }
     }
 
     /// `frame` được truyền xuống để tầng app chặn echo từ Resolume khi đang REC.
+    /// Nhả mọi Piano đang mở. Gọi ở MỌI đường ngắt transport (pause/stop/seek/đổi Bài/loop).
+    ///
+    /// Thiếu bước này thì note/clip bên Resolume bị treo vĩnh viễn khi dừng giữa lúc
+    /// đang giữ phím — lỗi show-stopping vì lần diễn sau clip vẫn còn bật.
+    func releaseOpenPianoNotes(frame: Double) {
+        let pending = scheduler.takeOpenPiano()
+        guard !pending.isEmpty else { return }
+        for cue in pending { sendCue(cue, isRelease: true, frame: frame) }
+    }
+
     func sendCue(_ cue: FlatCue, isRelease: Bool, frame: Double) {
         guard !cue.definition.address.isEmpty else { return }
         let args = isRelease ? releaseArgs(for: cue.definition) : cue.definition.args
@@ -144,19 +158,23 @@ extension PlaybackEngine {
         }
 
         let audioFrame = max(0, voice.timelinePosition * fps.value)
-        let delta = audioFrame - fallbackFrame
-
-        let clockFrame: Double
-        if abs(delta) > Self.hardResyncFrames {
+        // Ngưỡng hiệu chỉnh tập trung ở ClockCorrection để test được mà không cần hardware.
+        let correction = ClockCorrection.apply(
+            fallbackFrame: fallbackFrame,
+            audioFrame: audioFrame,
+            softFactor: Self.softCorrectionFactor,
+            hardFrames: Self.hardResyncFrames
+        )
+        let clockFrame = correction.frame
+        switch correction.kind {
+        case .hard:
             // Lệch lớn: anchor tuyệt đối. Không reset về 0, không nhảy về sourceStart.
-            clock.anchor(to: audioFrame)
-            clockFrame = audioFrame
-        } else if abs(delta) > 0.01 {
-            // Lệch nhỏ: hiệu chỉnh mềm để không thấy giật từng buffer.
-            clockFrame = fallbackFrame + delta * Self.softCorrectionFactor
             clock.anchor(to: clockFrame)
-        } else {
-            clockFrame = fallbackFrame
+        case .soft:
+            // Lệch nhỏ: hiệu chỉnh mềm để không thấy giật từng buffer.
+            clock.anchor(to: clockFrame)
+        case .none:
+            break
         }
 
         recordClockSource(selection.type == .music ? "music" : "sfx", masterClipID: selection.clipID)
@@ -177,8 +195,9 @@ extension PlaybackEngine {
         let totalFrames = max(1, totalSeconds * settings.fps.value)
 
         if settings.loop, frame >= totalFrames {
+            releaseOpenPianoNotes(frame: frame)
             clock.seek(to: 0)
-            scheduler.seek(to: 0, cues: snapshot.cues)
+            scheduler.seek(to: 0, cues: snapshot.cues, revision: snapshot.revision)
             audio.stopAll()
             stateLock.withLock {
                 $0.lastMasterClipID = nil

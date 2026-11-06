@@ -74,8 +74,14 @@ final class AppModel {
     // MARK: - REC
 
     var isRecording = false
-    var recMode: Recorder.Mode = .overdub
-    var recSource: RecSource = .osc
+    /// Ghi nhớ lựa chọn REC giữa các lần chạy.
+    ///
+    /// Trước M12 ba lựa chọn này chỉ sống trong bộ nhớ: mở lại app, REC tự quay về
+    /// OSC/Ghi thêm dù người vận hành đã chọn MIDI. Trong show thật, bấm R theo phản xạ
+    /// mà nguồn đã đổi ngầm nghĩa là mất trọn một đoạn ghi. Lưu vào UserDefaults
+    /// (KHÔNG đụng `.hsc`: đây là lựa chọn của máy vận hành, không phải dữ liệu project).
+    var recMode: Recorder.Mode = .overdub { didSet { Self.storeRecSettings(self) } }
+    var recSource: RecSource = .osc { didSet { Self.storeRecSettings(self) } }
     var recLaneName = "R1"
     var recFilter: RecFilterPreset = .connect
     var recFilterRegex = ""
@@ -119,8 +125,9 @@ final class AppModel {
 
     /// Note MIDI đang giữ, chờ Note Off để phân loại Trigger/Piano.
     var pendingNotes: [String: PendingNote] = [:]
-    /// OSC address đã học cho từng phím MIDI: "n60c1" -> address.
-    var midiAddressMap: [String: String] = [:]
+    /// Phím MIDI -> cue OSC đã Learn (address + args THẬT của message đã học).
+    /// Không hardcode template khi phím đã Learn — xem AppModel+Record.learnedMapping.
+    var midiAddressMap: [String: LearnedMIDIMapping] = [:]
 
     // MARK: - Converter
 
@@ -171,6 +178,31 @@ final class AppModel {
         resolveLibraryURLs()
         syncHubSongURLs()
         refreshTransport()
+        // Sau khi mọi thuộc tính đã có giá trị mới được đọc UserDefaults.
+        restoreRecSettings()
+    }
+
+    // MARK: - Lựa chọn REC được ghi nhớ
+
+    private enum RecDefaultsKey {
+        static let mode = "com.hs.control.rec.mode"
+        static let source = "com.hs.control.rec.source"
+    }
+
+    private func restoreRecSettings() {
+        let defaults = UserDefaults.standard
+        // Đọc CẢ HAI trước khi gán: `didSet` lưu lại toàn bộ cụm, nên nếu gán `recMode`
+        // trước thì nó ghi đè `recSource` vừa đọc bằng giá trị mặc định.
+        let storedMode = defaults.string(forKey: RecDefaultsKey.mode).flatMap(Recorder.Mode.init(rawValue:))
+        let storedSource = defaults.string(forKey: RecDefaultsKey.source).flatMap(RecSource.init(rawValue:))
+        if let storedMode { recMode = storedMode }
+        if let storedSource { recSource = storedSource }
+    }
+
+    private static func storeRecSettings(_ model: AppModel) {
+        let defaults = UserDefaults.standard
+        defaults.set(model.recMode.rawValue, forKey: RecDefaultsKey.mode)
+        defaults.set(model.recSource.rawValue, forKey: RecDefaultsKey.source)
     }
 
     // MARK: - Khởi động
@@ -233,7 +265,12 @@ final class AppModel {
     }
 
     func refreshTransport() {
-        transport = engine.snapshot()
+        // Chỉ gán khi snapshot THỰC SỰ đổi. `TransportSnapshot` là Equatable; gán một giá
+        // trị bằng nhau vẫn làm SwiftUI đánh dấu view bẩn và dựng lại cả cây 60 lần/giây
+        // dù đang tạm dừng — đốt CPU vô ích và làm UI giật khi timeline lớn.
+        let next = engine.snapshot()
+        guard next != transport else { return }
+        transport = next
     }
 
     func pullMonitorIfVisible() {

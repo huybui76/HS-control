@@ -54,30 +54,69 @@ public actor ConverterRunner {
 
         try? FileManager.default.createDirectory(at: settings.outputDirectory, withIntermediateDirectories: true)
 
-        await withTaskGroup(of: Void.self) { group in
-            var iterator = items.makeIterator()
-            var running = 0
+        // Mỗi item phải nhận ĐÚNG MỘT onFinish, kể cả khi cancel/terminate/lỗi spawn.
+        // `reported` chống gọi hai lần; sau các lô thì quét lại phần chưa báo.
+        let reported = ReportedBox()
 
-            func startNext() {
-                guard !cancelledAll, let url = iterator.next() else { return }
-                running += 1
-                group.addTask { [weak self] in
-                    guard let self else { return }
-                    let error = await self.runOne(
-                        url: url,
-                        ffmpeg: ffmpeg,
-                        onProgress: onProgress
-                    )
-                    onFinish(url, error)
+        // Chạy theo lô `maxConcurrent`: đơn giản, không cần giữ slot thủ công,
+        // và vẫn đảm bảo không bao giờ vượt số job song song đã cấu hình.
+        var index = 0
+        while index < items.count {
+            if cancelledAll {
+                for position in index..<items.count {
+                    reported.report(position) { onFinish(items[$0], "cancelled") }
                 }
+                break
+            }
+            let end = min(index + maxConcurrent, items.count)
+            await withTaskGroup(of: Void.self) { group in
+                for position in index..<end {
+                    let url = items[position]
+                    group.addTask { [weak self] in
+                        guard let self else {
+                            reported.report(position) { onFinish(items[$0], "cancelled") }
+                            return
+                        }
+                        let error = await self.runOne(
+                            url: url,
+                            ffmpeg: ffmpeg,
+                            onProgress: onProgress
+                        )
+                        reported.report(position) { onFinish(items[$0], error) }
+                    }
+                }
+                await group.waitForAll()
+            }
+            index = end
             }
 
-            for _ in 0..<maxConcurrent { startNext() }
-            while await group.next() != nil {
-                running -= 1
-                startNext()
-            }
-            _ = running
+        // Chốt an toàn: không item nào được rời `run` mà không có callback.
+        for position in items.indices where !reported.contains(position) {
+            reported.report(position) { onFinish(items[$0], cancelledAll ? "cancelled" : "không chạy") }
+        }
+    }
+
+    /// Đánh dấu item đã có callback, đảm bảo gọi đúng một lần.
+    ///
+    /// Khoá theo VỊ TRÍ trong danh sách, không theo URL: cùng một file có thể được
+    /// xếp vào danh sách hai lần và mỗi lần phải có callback riêng.
+    private final class ReportedBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var reported: Set<Int> = []
+
+        @discardableResult
+        func report(_ position: Int, _ body: (Int) -> Void) -> Bool {
+            lock.lock()
+            let isNew = reported.insert(position).inserted
+            lock.unlock()
+            if isNew { body(position) }
+            return isNew
+        }
+
+        func contains(_ position: Int) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return reported.contains(position)
         }
     }
 
@@ -103,49 +142,59 @@ public actor ConverterRunner {
         let process = Process()
         process.executableURL = ffmpeg
         process.arguments = Converter.arguments(input: url, output: output, settings: settings)
+
+        // stderr phải được ĐỌC LIÊN TỤC, nếu không ffmpeg chặn khi pipe đầy (64 KB).
+        // stdout không dùng -> /dev/null để không bao giờ bị chặn.
         let stderrPipe = Pipe()
         process.standardError = stderrPipe
-        process.standardOutput = Pipe()
+        process.standardOutput = FileHandle.nullDevice
 
-        var job = Job(url: url, process: process, duration: duration)
-        jobs[url] = job
+        jobs[url] = Job(url: url, process: process, duration: duration)
         defer { jobs.removeValue(forKey: url) }
 
-        do {
-            try process.run()
-        } catch {
-            return "spawn failed: \(error.localizedDescription)"
+        guard (try? process.run()) != nil else {
+            return "spawn failed"
         }
 
-        // Đọc stderr theo dòng để bám tiến độ.
-        let handle = stderrPipe.fileHandleForReading
-        do {
-            for try await line in handle.bytes.lines {
-                if cancelledAll {
-                    process.terminate()
-                    break
-                }
-                // ffmpeg in "time=00:00:12.34"
-                if duration > 0, let range = line.range(of: "time=") {
+        // Đọc stderr trên thread riêng. `bytes.lines` không bị huỷ khi process bị terminate,
+        // nên KHÔNG await nó: chỉ dùng để cập nhật tiến độ, còn việc chờ kết thúc do
+        // `terminationHandler` + semaphore đảm nhiệm (luôn xảy ra, kể cả khi bị kill).
+        let progressTask = Task.detached(priority: .utility) {
+            let handle = stderrPipe.fileHandleForReading
+            do {
+                for try await line in handle.bytes.lines {
+                    guard duration > 0, let range = line.range(of: "time=") else { continue }
                     let tail = line[range.upperBound...]
                     let token = tail.split(separator: " ").first.map(String.init) ?? ""
                     if let seconds = Self.parseFFmpegTime(token) {
-                        let progress = min(max(seconds / duration, 0), 1)
-                        onProgress(url, progress)
+                        onProgress(url, min(max(seconds / duration, 0), 1))
                     }
                 }
+            } catch {
+                // Pipe đóng giữa chừng do process bị kill — bình thường.
             }
-        } catch {
-            // Pipe đóng giữa chừng (process bị terminate) — không phải lỗi chuyển đổi.
         }
 
-        process.waitUntilExit()
-        job.process = nil
-        jobs[url] = job
+        // Chờ process kết thúc trên thread nền.
+        //
+        // KHÔNG dùng `terminationHandler`: gán nó sau `run()` sẽ hụt callback nếu process
+        // đã thoát trước đó (ffmpeg chuyển file ngắn rất nhanh) -> job treo vĩnh viễn.
+        // `waitUntilExit()` luôn trả về, kể cả khi process bị `terminate()`.
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .utility).async {
+                process.waitUntilExit()
+                continuation.resume()
+            }
+        }
+        progressTask.cancel()
+        // Đóng đầu đọc để vòng `lines` kết thúc nếu còn treo.
+        try? stderrPipe.fileHandleForReading.close()
 
+        let status = process.terminationStatus
         if cancelledAll { return "cancelled" }
-        if process.terminationStatus != 0 {
-            return "ffmpeg exit \(process.terminationStatus)"
+        if status != 0 { return "ffmpeg exit \(status)" }
+        if !FileManager.default.fileExists(atPath: output.path) {
+            return "output missing"
         }
         onProgress(url, 1)
         return nil
@@ -160,3 +209,4 @@ public actor ConverterRunner {
         return hours * 3600 + minutes * 60 + seconds
     }
 }
+

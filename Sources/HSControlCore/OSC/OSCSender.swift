@@ -160,7 +160,7 @@ public final class OSCSender: @unchecked Sendable {
         var storage = sockaddr_storage()
         let length = socklen_t(info.pointee.ai_addrlen)
         guard length <= MemoryLayout<sockaddr_storage>.size else { return nil }
-        withUnsafeMutablePointer(to: &storage) { pointer in
+        _ = withUnsafeMutablePointer(to: &storage) { pointer in
             pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockaddrPointer in
                 memcpy(sockaddrPointer, info.pointee.ai_addr, Int(length))
             }

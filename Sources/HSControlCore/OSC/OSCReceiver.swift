@@ -212,8 +212,14 @@ public final class OSCReceiver: @unchecked Sendable {
     /// Đọc hết datagram đang chờ. Không cấp phát khi gate tắt.
     private func drainSocket() {
         guard socketFD >= 0 else { return }
-        // Giới hạn số datagram mỗi lần wake để không giữ queue quá lâu.
-        for _ in 0..<512 {
+        // Drain tới khi cạn (EAGAIN) nhưng có ngân sách thời gian: burst lớn không bị bỏ
+        // packet vì giới hạn số datagram mỗi lần wake, mà queue vẫn không bị giữ quá lâu.
+        let budget = DispatchTime.now().uptimeNanoseconds + 8_000_000 // 8 ms
+        var processedInWake = 0
+        while true {
+            if processedInWake % 256 == 0,
+               DispatchTime.now().uptimeNanoseconds > budget { return }
+            processedInWake += 1
             var sourceAddress = sockaddr_storage()
             var addressLength = socklen_t(MemoryLayout<sockaddr_storage>.size)
             let received = withUnsafeMutablePointer(to: &sourceAddress) { pointer in
@@ -287,9 +293,13 @@ public final class OSCReceiver: @unchecked Sendable {
             }
         }
         guard status == 0 else { return "?" }
-        let hostString = String(cString: host)
-        let portString = String(cString: portBuffer)
-        return "\(hostString):\(portString)"
+        return "\(Self.trimmed(host)):\(Self.trimmed(portBuffer))"
+    }
+
+    /// C buffer -> String, cắt tại NUL đầu tiên. `String(cString:)` đã deprecated.
+    private static func trimmed(_ buffer: [CChar]) -> String {
+        let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     /// Chuyển lỗi khởi động từ queue sang caller mà không dùng biến capture.

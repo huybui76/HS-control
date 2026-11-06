@@ -176,8 +176,15 @@ public final class PlaybackEngine {
         stateLock.withLock { $0.project.activeFolder }
     }
 
+    /// Snapshot cho UI 60 Hz.
+    ///
+    /// KHÔNG dựng lại danh sách cue mỗi lần gọi: `folder.flattenedCues()` sắp xếp toàn bộ
+    /// placement và `contentEndSeconds` lại gọi nó lần nữa — với 5000 cue việc đó tốn ~16 ms
+    /// mỗi frame, đủ để main thread tụt xuống dưới 30 fps khi đang diễn.
+    /// Dùng `FolderSnapshot` đã cache theo revision.
     public func snapshot() -> TransportSnapshot {
-        stateLock.withLock { buildSnapshot(state: $0, frame: clock.currentFrame()) }
+        let frame = clock.currentFrame()
+        return buildSnapshot(frame: frame)
     }
 
     public func timecodeSnapshot() -> TimecodeSnapshot {
@@ -186,15 +193,25 @@ public final class PlaybackEngine {
 
     // MARK: - Snapshot cho UI
 
-    func buildSnapshot(state: State, frame: Double) -> TransportSnapshot {
-        let project = state.project
+    func buildSnapshot(frame: Double) -> TransportSnapshot {
+        let (project, engineState, clockSource) = stateLock.withLock {
+            ($0.project, $0.engineState, $0.clockSource)
+        }
         let settings = project.settings
         let folder = project.activeFolder
         let fps = settings.fps
 
-        let cues = folder?.flattenedCues() ?? []
-        let next = cues.first { Double($0.placement.frame) > frame }
-        let contentEnd = folder?.contentEndSeconds(fps: fps) ?? 0
+        // Cache theo revision: chỉ sắp xếp lại khi nội dung Bài thực sự đổi.
+        let cached = currentFolderSnapshot()
+        let cues = cached?.cues ?? []
+        let next: FlatCue?
+        if cues.isEmpty {
+            next = nil
+        } else {
+            let index = CueScheduler.upperBound(cues, frame: frame)
+            next = index < cues.count ? cues[index] : nil
+        }
+        let contentEnd = cached?.contentEndSeconds ?? 0
         let timelineDuration = max(180, contentEnd)
 
         var remaining: Double?
@@ -206,7 +223,7 @@ public final class PlaybackEngine {
             frame: frame,
             fps: fps,
             timecode: FrameMath.timecodeString(frame: frame, fps: fps),
-            isPlaying: state.engineState == .playing,
+            isPlaying: engineState == .playing,
             speed: clock.speed,
             loop: settings.loop,
             activeSongID: folder?.id,
@@ -214,7 +231,7 @@ public final class PlaybackEngine {
             nextCueTimecode: next.map { FrameMath.timecodeString(frame: Double($0.placement.frame), fps: fps) },
             nextCueName: next?.definition.name,
             remainingSeconds: remaining,
-            clockSource: state.clockSource,
+            clockSource: clockSource,
             contentEndSeconds: contentEnd,
             timelineDurationSeconds: timelineDuration
         )

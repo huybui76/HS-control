@@ -38,7 +38,7 @@ public actor OSCVerify {
     public func handleIncoming(_ message: OSCMessage) {
         guard message.address == Self.replyAddress else { return }
         guard let token = Self.token(from: message) else { return }
-        guard var entry = pendingByToken.removeValue(forKey: token) else { return }
+        guard let entry = pendingByToken.removeValue(forKey: token) else { return }
         entry.timeoutTask?.cancel()
         let elapsed = Double(time.nowNanos() - entry.startedNanos) / 1_000_000
         entry.continuation.resume(returning: Result(

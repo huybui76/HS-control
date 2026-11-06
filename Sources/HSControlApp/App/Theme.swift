@@ -8,16 +8,55 @@ import AppKit
 /// (bundle resource của SPM). Không hardcode UI string ở bất kỳ view nào.
 enum Loc {
 
+    /// Bundle ngôn ngữ đã chọn, CACHE lại.
+    ///
+    /// Vì sao cache: `Bundle(path:)` mở lại thư mục `.lproj` trên đĩa cho MỖI lần gọi.
+    /// `TransportBar` đọc hàng chục khoá mỗi frame ở 60 Hz, và nó được dựng lại mỗi khi
+    /// `transport` đổi -> hàng nghìn lần mở bundle mỗi giây. Đây chính là lý do app ngốn
+    /// ~50% CPU ngay cả khi đang tạm dừng.
+    ///
+    /// Không thể tính sẵn một hằng `static let`: ngôn ngữ đổi lúc chạy. Khoá cache theo
+    /// ngôn ngữ và chỉ dựng lại khi ngôn ngữ khác lần trước.
+    private struct BundleCache: @unchecked Sendable {
+        var language: AppLanguage?
+        var bundle: Bundle?
+    }
+
+    private static let cacheLock = NSLock()
+    private nonisolated(unsafe) static var cache = BundleCache()
+
+    private static func containerBundle() -> Bundle {
+        #if SWIFT_PACKAGE
+        return Bundle.module
+        #else
+        return Bundle.main
+        #endif
+    }
+
     /// Bundle của đúng ngôn ngữ đã chọn (vi/en). Fallback về bundle gốc nếu thiếu.
     private static func localizedBundle(for language: AppLanguage) -> Bundle? {
-        #if SWIFT_PACKAGE
-        let container = Bundle.module
-        #else
-        let container = Bundle.main
-        #endif
-        guard let path = container.path(forResource: language.rawValue, ofType: "lproj"),
-              let bundle = Bundle(path: path) else { return nil }
-        return bundle
+        cacheLock.lock()
+        if cache.language == language {
+            let cached = cache.bundle
+            cacheLock.unlock()
+            return cached
+        }
+        cacheLock.unlock()
+
+        let container = containerBundle()
+        let resolved: Bundle?
+        if let path = container.path(forResource: language.rawValue, ofType: "lproj"),
+           let bundle = Bundle(path: path) {
+            resolved = bundle
+        } else {
+            resolved = nil
+        }
+
+        cacheLock.lock()
+        cache.language = language
+        cache.bundle = resolved
+        cacheLock.unlock()
+        return resolved
     }
 
     static func t(_ key: String) -> String {
@@ -25,12 +64,7 @@ enum Loc {
             let value = bundle.localizedString(forKey: key, value: nil, table: nil)
             if value != key { return value }
         }
-        #if SWIFT_PACKAGE
-        let fallback = Bundle.module.localizedString(forKey: key, value: key, table: nil)
-        return fallback
-        #else
-        return Bundle.main.localizedString(forKey: key, value: key, table: nil)
-        #endif
+        return containerBundle().localizedString(forKey: key, value: key, table: nil)
     }
 
     static func t(_ key: String, _ arguments: CVarArg...) -> String {

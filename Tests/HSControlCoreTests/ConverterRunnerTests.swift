@@ -81,6 +81,42 @@ struct ConverterRunnerTests {
         }
     }
 
+    @Test("Cancel trước khi job kịp chạy vẫn báo cancelled cho mọi item")
+    func cancelBeforeStartReportsAll() async throws {
+        guard Converter.locateBinary(named: "ffmpeg") != nil else { return }
+
+        let outputDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hs-conv-cancel-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: outputDir) }
+
+        let source = try makeWAV(seconds: 1.0)
+        defer { try? FileManager.default.removeItem(at: source) }
+
+        let settings = Converter.Settings(
+            format: .flac,
+            sampleRate: 48_000,
+            channels: 2,
+            bitrateKbps: 320,
+            outputDirectory: outputDir,
+            preserveStructure: false
+        )
+        let runner = ConverterRunner(maxConcurrent: 1, settings: settings)
+        let tracker = ProgressTracker()
+
+        // Cancel NGAY: không item nào kịp khởi động. UI vẫn phải nhận callback cho
+        // từng item, nếu không nút Convert sẽ treo ở "đang chuyển" mãi mãi.
+        await runner.cancelAll()
+        await runner.run(
+            items: [source, source, source],
+            onProgress: { _, _ in },
+            onFinish: { url, error in tracker.finish(url: url, error: error) }
+        )
+
+        #expect(tracker.finishCount == 3, "finishCount=\(tracker.finishCount)")
+        #expect(tracker.errors.allSatisfy { $0 == "cancelled" }, "errors=\(tracker.errors)")
+    }
+
     @Test("Cancel dừng job đang chạy")
     func cancelStops() async throws {
         guard Converter.locateBinary(named: "ffmpeg") != nil else { return }
@@ -114,16 +150,19 @@ struct ConverterRunnerTests {
         }
         try? await Task.sleep(for: .milliseconds(80))
         await runner.cancelAll()
-        _ = await task
+        await task.value
 
-        // Sau cancel: job phải dừng hoặc báo cancelled — không được báo thành công rồi
-        // tiếp tục ghi file như bình thường.
+        // Bất biến cần kiểm: cancel KHÔNG được làm mất callback (UI sẽ treo), và
+        // không bao giờ báo "xong" cho một file không tồn tại trên đĩa.
+        #expect(tracker.finishCount == 1, "mỗi item phải có đúng một onFinish: \(tracker.finishCount)")
+
         let outputs = (try? FileManager.default.contentsOfDirectory(atPath: outputDir.path)) ?? []
-        let completedSuccessfully = tracker.errors.isEmpty && outputs.contains { $0.hasSuffix(".flac") }
-        if completedSuccessfully {
-            // Máy quá nhanh: chuyển xong trước khi cancel có hiệu lực là chấp nhận được.
-            #expect(outputs.contains { $0.hasSuffix(".flac") })
+        let flacFiles = outputs.filter { $0.hasSuffix(".flac") }
+        if tracker.errors.isEmpty {
+            // Báo thành công thì file phải thật sự có (máy chuyển xong trước khi cancel).
+            #expect(flacFiles.count == 1, "báo thành công nhưng outputs=\(outputs)")
         } else {
+            // Báo lỗi thì phải là cancel (hoặc ffmpeg đã bị kill), không phải im lặng.
             #expect(tracker.errors.contains("cancelled"), "errors=\(tracker.errors)")
         }
     }
@@ -139,6 +178,13 @@ final class ProgressTracker: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return errorsStorage
+    }
+
+    /// Tổng số lần onFinish được gọi (kể cả lỗi và cancelled).
+    var finishCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return finished + errorsStorage.count
     }
 
     var finishedCount: Int {

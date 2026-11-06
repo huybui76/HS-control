@@ -56,7 +56,16 @@ Script `build-app.sh` dựng bundle chuẩn (`Contents/MacOS`, `Info.plist`, `As
 swift test
 ```
 
-Hiện tại: **159 test / 26 suite** đều pass, gồm frame math, timecode drift 30 phút, audio clock integration, OSC encode/decode, OSC stress 10k packet/5 s, filter, cue scheduling, waveform LOD, cut/resize audio, persistence/atomic write, recorder semantics, MIDI classify, converter, hiệu năng timeline 5000 cue, và các invariant kiến trúc.
+Hiện tại: **269 test / 43 suite** đều pass (chạy lặp 5 lần, 0 fail), gồm frame math,
+timecode drift 30 phút, audio clock switching, OSC encode/decode, OSC stress 100.000 packet,
+OSC verify edge cases, cue scheduling khi danh sách đổi giữa show, waveform LOD,
+cut/resize audio, persistence/atomic write, recorder hardening, MIDI classify, converter,
+hiệu năng timeline 5000 cue, và các invariant kiến trúc.
+
+Kết quả:
+[`M11_FIELD_VALIDATION.md`](M11_FIELD_VALIDATION.md) — **M11 SOFTWARE HARDENING PASS**
+[`M12_FIELD_VALIDATION.md`](M12_FIELD_VALIDATION.md) — **M12 FIELD VALIDATION PASS**
+Baseline: [`M11_BASELINE.md`](M11_BASELINE.md). Báo cáo milestone: [`MILESTONE_REPORT.md`](MILESTONE_REPORT.md).
 
 ---
 
@@ -200,6 +209,8 @@ Ngoài ra: các menu do macOS cung cấp (Apple, File, Edit, View, Window, Help 
 | M8 | SMALL 454×468, always-on-top, đồng bộ 2 chiều | Xong |
 | M9 | Convert ffmpeg batch + song ngữ Việt/Anh | Xong |
 | M10 | DMG, ký Developer ID, notarize, staple | Xong phần DMG (`build/HS CONTROL-0.1.0.dmg`, ad-hoc); ký/notarize cần chứng chỉ của bạn |
+| M11 | Software hardening | **PASS** (269 test, 0 warning) |
+| M12 | Field validation trên Resolume + MIDI thật | **PASS** — 30 phút long-run, 0 crash, CPU khi rảnh 2 % |
 
 ---
 

@@ -205,6 +205,12 @@ final class MessageCollector: @unchecked Sendable {
         return storage
     }
 
+    func clear() {
+        lock.lock()
+        defer { lock.unlock() }
+        storage.removeAll(keepingCapacity: true)
+    }
+
     func append(_ message: OSCMessage) {
         lock.lock()
         defer { lock.unlock() }

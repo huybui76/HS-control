@@ -21,12 +21,14 @@ public struct AudioProbe: Sendable, Equatable {
         let format = file.processingFormat
         let sampleRate = format.sampleRate
         let duration = sampleRate > 0 ? Double(file.length) / sampleRate : 0
-        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
+        // `attributesOfItem` trả Any; ép Int64 có thể thất bại nên vẫn cần ?? 0.
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let size = (attributes?[.size] as? NSNumber)?.int64Value ?? 0
         return AudioProbe(
             duration: duration,
             sampleRate: sampleRate,
             channelCount: Int(format.channelCount),
-            fileSize: size ?? 0
+            fileSize: size
         )
     }
 }

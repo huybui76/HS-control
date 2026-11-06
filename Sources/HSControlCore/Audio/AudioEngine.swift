@@ -87,13 +87,17 @@ public final class AudioPlaybackEngine: @unchecked Sendable {
     }
 
     private let queue = DispatchQueue(label: "com.hs.control.audio.engine", qos: .userInteractive)
+    /// Tham chiếu yếu tới chính engine, dùng trong callback của AVAudioEngine.
+    private let selfBox = WeakBox()
     private let stateLock = NSLock()
     private let engine = AVAudioEngine()
     private var voices: [UUID: Voice] = [:]
     private var engineRunning = false
     private var currentRate: Double = 1
 
-    public init() {}
+    public init() {
+        selfBox.value = self
+    }
 
     // MARK: - Vòng đời
 
@@ -207,14 +211,18 @@ public final class AudioPlaybackEngine: @unchecked Sendable {
             )
             currentRate = rate
 
+            // AVAudioEngine giữ closure này tới khi buffer phát xong. Chụp `queue` và hộp
+            // tham chiếu yếu thay vì `self`: closure @Sendable chụp biến `self` bị Swift 6
+            // coi là truy cập chéo isolation, còn `selfBox` là hằng nên an toàn.
+            let clipID = clip.id
             player.scheduleSegment(
                 file,
                 startingFrame: startFrame,
                 frameCount: frameCount,
                 at: nil,
                 completionCallbackType: .dataPlayedBack
-            ) { [weak self] _ in
-                self?.queue.async { self?.markFinished(clipID: clip.id) }
+            ) { [queue, selfBox] _ in
+                queue.async { selfBox.value?.markFinished(clipID: clipID) }
             }
             player.volume = 0
             player.play()
@@ -251,6 +259,11 @@ public final class AudioPlaybackEngine: @unchecked Sendable {
             engine.detach(voice.player)
             if let pitch = voice.timePitch { engine.detach(pitch) }
         }
+    }
+
+    /// Hộp tham chiếu yếu — tránh capture `self` trong closure @Sendable.
+    final class WeakBox: @unchecked Sendable {
+        weak var value: AudioPlaybackEngine?
     }
 
     private func markFinished(clipID: UUID) {

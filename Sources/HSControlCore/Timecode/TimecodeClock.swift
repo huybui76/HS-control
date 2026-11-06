@@ -99,7 +99,7 @@ public final class TimecodeClock: @unchecked Sendable {
     /// Dừng và đặt về frame chỉ định (mặc định 0).
     public func stop(at frame: Double = 0) {
         state.withLock { s in
-            s.anchorFrame = max(0, frame)
+            s.anchorFrame = Self.sanitized(frame)
             s.anchorNanos = time.nowNanos()
             s.isPlaying = false
             s.generation &+= 1
@@ -109,7 +109,7 @@ public final class TimecodeClock: @unchecked Sendable {
     /// Seek không làm thay đổi trạng thái play/pause. Nếu đang play, clock chạy tiếp từ frame mới.
     public func seek(to frame: Double) {
         state.withLock { s in
-            s.anchorFrame = max(0, frame)
+            s.anchorFrame = Self.sanitized(frame)
             s.anchorNanos = time.nowNanos()
             s.generation &+= 1
         }
@@ -147,6 +147,13 @@ public final class TimecodeClock: @unchecked Sendable {
     }
 
     // MARK: - Nội bộ
+
+    /// NaN/infinity từ seek rác (parse chuỗi, chia 0, .infinity khi hết nội dung)
+    /// phải bị chặn tại đây. `Int(NaN)` trap và làm sập app giữa show.
+    private static func sanitized(_ frame: Double) -> Double {
+        guard frame.isFinite else { return 0 }
+        return max(0, frame)
+    }
 
     private static func validSpeed(_ value: Double) -> Double {
         guard value.isFinite, value > 0 else { return 1 }

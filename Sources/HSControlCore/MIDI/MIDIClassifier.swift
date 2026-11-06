@@ -1,5 +1,4 @@
 import Foundation
-import HSControlCore
 
 /// Quy tắc phân loại một lần nhấn MIDI thành Trigger hay Piano.
 ///

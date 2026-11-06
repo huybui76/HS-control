@@ -67,6 +67,46 @@ public enum AudioClockPolicy {
     }
 }
 
+/// Hiệu chỉnh clock khi audio làm master.
+///
+/// Tách thành hàm thuần để kiểm chứng được mà không cần audio hardware.
+/// Ngưỡng `soft = 0.02`, `hard = 1.5` frame là hành vi đã ổn định từ M7 — KHÔNG tune lại.
+public enum ClockCorrection {
+
+    public enum Kind: Equatable, Sendable {
+        /// Lệch dưới ngưỡng nhiễu: giữ nguyên frame suy từ monotonic.
+        case none
+        /// Lệch nhỏ: kéo dần về audio, tránh giật từng buffer.
+        case soft
+        /// Lệch lớn: anchor tuyệt đối theo audio.
+        case hard
+    }
+
+    public struct Result: Equatable, Sendable {
+        public var kind: Kind
+        public var frame: Double
+    }
+
+    public static func apply(
+        fallbackFrame: Double,
+        audioFrame: Double,
+        softFactor: Double = PlaybackEngine.softCorrectionFactor,
+        hardFrames: Double = PlaybackEngine.hardResyncFrames
+    ) -> Result {
+        guard fallbackFrame.isFinite, audioFrame.isFinite else {
+            return Result(kind: .none, frame: fallbackFrame.isFinite ? fallbackFrame : 0)
+        }
+        let delta = audioFrame - fallbackFrame
+        if abs(delta) > hardFrames {
+            return Result(kind: .hard, frame: audioFrame)
+        }
+        if abs(delta) > 0.01 {
+            return Result(kind: .soft, frame: fallbackFrame + delta * softFactor)
+        }
+        return Result(kind: .none, frame: fallbackFrame)
+    }
+}
+
 /// Quy tắc chuyển clock source KHÔNG được nhảy frame.
 ///
 /// Khi đổi nguồn (Music -> SFX, Audio -> monotonic), phải mang theo absolute timeline frame

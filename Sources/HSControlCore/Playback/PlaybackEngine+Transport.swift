@@ -22,7 +22,7 @@ extension PlaybackEngine {
             }
 
             let cues = folder.flattenedCues()
-            scheduler.seek(to: clock.currentFrame(), cues: cues)
+            scheduler.seek(to: clock.currentFrame(), cues: cues, revision: stateLock.withLock { $0.revision })
 
             // Không có audio engine vẫn phải chạy được bằng monotonic clock.
             try? audio.prepare()
@@ -60,6 +60,8 @@ extension PlaybackEngine {
 
     func pauseLocked(seekToStart: Bool) {
         let frame = clock.currentFrame()
+        // Nhả Piano TRƯỚC khi dừng: nếu không, note/clip bên Resolume treo tới lần chạy sau.
+        releaseOpenPianoNotes(frame: frame)
         clock.pause()
         audio.stopAll()
         scheduler.reset()
@@ -86,10 +88,15 @@ extension PlaybackEngine {
 
     public func seek(to frame: Double) {
         engineQueue.sync {
-            let target = max(0, frame)
+            // NaN/infinity không được đi tiếp: mọi phép Int() phía sau sẽ trap.
+            let target = frame.isFinite ? max(0, frame) : 0
+            // Seek khi Piano đang mở: nhả note của vị trí cũ trước khi nhảy.
+            releaseOpenPianoNotes(frame: clock.currentFrame())
             clock.seek(to: target)
-            let cues = stateLock.withLock { $0.project.activeFolder?.flattenedCues() ?? [] }
-            scheduler.seek(to: target, cues: cues)
+            let (cues, revision) = stateLock.withLock {
+                ($0.project.activeFolder?.flattenedCues() ?? [], $0.revision)
+            }
+            scheduler.seek(to: target, cues: cues, revision: revision)
             audio.stopAll()
             stateLock.withLock {
                 $0.lastMasterClipID = nil
@@ -101,16 +108,22 @@ extension PlaybackEngine {
     }
 
     public func nudge(frames: Double) {
+        guard frames.isFinite else { return }
         seek(to: clock.currentFrame() + frames)
     }
 
     public func setSpeed(_ speed: Double) {
+        guard speed.isFinite else { return }
         engineQueue.sync {
             clock.setSpeed(speed)
             // Rate đổi -> voice phải khởi động lại với rate mới, tại đúng frame hiện tại.
             audio.stopAll()
-            let cues = stateLock.withLock { $0.project.activeFolder?.flattenedCues() ?? [] }
-            scheduler.seek(to: clock.currentFrame(), cues: cues)
+            let currentFrame = clock.currentFrame()
+            releaseOpenPianoNotes(frame: currentFrame)
+            let (cues, revision) = stateLock.withLock {
+                ($0.project.activeFolder?.flattenedCues() ?? [], $0.revision)
+            }
+            scheduler.seek(to: currentFrame, cues: cues, revision: revision)
             stateLock.withLock { state in
                 state.lastMasterClipID = nil
                 state.activeVoiceIDs.removeAll()
@@ -152,6 +165,8 @@ extension PlaybackEngine {
     /// Chuyển Bài. Mỗi Bài giữ playhead/state riêng — không rò state.
     public func selectFolder(id: UUID) {
         engineQueue.sync {
+            // Đổi Bài khi Piano đang mở: nhả note của Bài cũ trước khi rời.
+            releaseOpenPianoNotes(frame: clock.currentFrame())
             audio.stopAll()
             scheduler.reset()
             stopEngineLoop()

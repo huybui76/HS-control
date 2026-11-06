@@ -47,7 +47,12 @@ extension AppModel {
     }
 
     /// Bắn OSC ngay khi bấm pad, không cần REC.
+    /// Phím đã Learn -> gửi đúng address + args đã học; chưa Learn mới dùng template.
     private func bounceMIDI(note: Int, velocity: Int, channel: Int) {
+        if let learned = learnedMapping(note: note, channel: channel) {
+            dispatchOSC(OSCMessage(address: learned.address, args: learned.args))
+            return
+        }
         let address = recorder.addressForMIDI(note: note, channel: channel, velocity: velocity)
         dispatchOSC(OSCMessage(address: address, args: [.int(Int32(velocity))]))
     }
@@ -91,13 +96,16 @@ extension AppModel {
         let mode = classification.mode
 
         guard var folder = activeFolder else { return }
-        let address = learnedAddress(note: pending.note, channel: pending.channel)
+        // Cue đã Learn -> dùng address + args thật; chưa Learn -> template + velocity.
+        let mapping = learnedMapping(note: pending.note, channel: pending.channel)
+        let address = mapping?.address
             ?? recorder.addressForMIDI(note: pending.note, channel: pending.channel, velocity: pending.velocity)
+        let cueArgs = mapping?.args ?? [.int(Int32(pending.velocity))]
 
         let definition = CueDefinition(
             name: "\(note) \(channel)",
             address: address,
-            args: [.int(Int32(pending.velocity))],
+            args: cueArgs,
             mode: mode
         )
         folder.cues.append(definition)
@@ -110,14 +118,22 @@ extension AppModel {
         commitFolder(folder, label: Loc.t("undo.recordMIDI"))
     }
 
-    /// Nếu user đã learn một OSC address cho phím này, dùng đúng address đó.
+    /// Mapping đã Learn cho một phím: address + args gốc của message được học.
+    /// Args gốc quan trọng: /connect thường mang [1], copy nguyên để Resolume hiểu đúng.
+    struct LearnedMIDIMapping {
+        var address: String
+        var args: [OSCArg]
+    }
+
+    /// Nếu user đã learn một OSC address cho phím này, dùng đúng address + args đó.
     /// Không ép Piano vào template mặc định khi đã có cue learned.
-    private func learnedAddress(note: Int, channel: Int) -> String? {
+    private func learnedMapping(note: Int, channel: Int) -> LearnedMIDIMapping? {
         let key = "n\(note)c\(channel)"
         if let learned = midiAddressMap[key] { return learned }
         if osLearnEnabled, let observed = learn.lastObservation() {
-            midiAddressMap[key] = observed.address
-            return observed.address
+            let mapping = LearnedMIDIMapping(address: observed.address, args: observed.args)
+            midiAddressMap[key] = mapping
+            return mapping
         }
         return nil
     }
