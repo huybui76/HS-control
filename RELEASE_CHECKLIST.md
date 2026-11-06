@@ -64,8 +64,11 @@ Trạng thái tổng: **BLOCKED ở bước Signing/Notarization** (không có D
 
 ## Blocker để chuyển sang PASS
 
-Chẩn đoán M13.1 (2026-11-06): **0 signing identity**, không có Apple account trong Xcode,
-không có notary profile. Gatekeeper trên máy này = `assessments disabled`.
+Chẩn đoán M13.1 + M13.2 (2026-11-06): **vẫn 0 signing identity**, không có Apple account
+trong Xcode, không có notary profile `HSControlNotary`. Gatekeeper = `assessments disabled`.
+
+Yêu cầu bắt buộc: **Apple Developer Program** (trả phí). Tài khoản Apple miễn phí
+**không** tạo được Developer ID.
 
 1. Đăng nhập Apple Developer trong Xcode (cần **Apple Developer Program**).
 2. Cài **Developer ID Application** certificate **kèm private key**; xác nhận bằng

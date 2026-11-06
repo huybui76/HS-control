@@ -298,6 +298,180 @@ M13.1: BLOCKED
 
 ---
 
+---
+
+# M13.2 — Final Signing, Notarization & Release Verification
+
+Chạy ngày 2026-11-06. Chỉ thực hiện các bước **kiểm tra điều kiện** (STEP 1–4).
+Dừng tại STEP 1/2 theo đúng quy định. **Không ký, không notarize, không sửa code sản phẩm.**
+
+## STEP 1 — Apple signing prerequisites
+
+```
+$ security find-identity -v -p codesigning
+     0 valid identities found
+```
+
+| Mục | Kết quả |
+|---|---|
+| Developer ID identity | **KHÔNG CÓ** |
+| Team ID | **KHÔNG XÁC ĐỊNH ĐƯỢC** |
+| Private key available | **NO** (không có chứng chỉ nên không có khoá) |
+| Developer ID Application trong `login.keychain-db` | **0** |
+| Developer ID Application trong `System.keychain` | **0** |
+| Apple account trong Xcode | **KHÔNG CÓ** (`"IDE.Identifiers.Prod" = ( )`) |
+
+Không có Apple Development / Apple Distribution / Mac Development nào khác.
+Không có chứng chỉ Renewed Vision hay Adobe được dùng thay thế.
+
+> **STEP 1 FAIL → M13.2 BLOCKED.**
+
+## STEP 2 — Notarization credential
+
+```
+$ xcrun notarytool history --keychain-profile HSControlNotary
+Error: No Keychain password item found for profile: HSControlNotary
+```
+
+Profile `HSControlNotary` **không tồn tại**. (Profile cũ `hscontrol-notary` cũng không có.)
+
+> **STEP 2 FAIL → M13.2 BLOCKED.**
+
+## STEP 3 — Project baseline
+
+| Mục | Giá trị |
+|---|---|
+| `git rev-parse HEAD` | `f1c75e2` (M13.1 diagnostics) |
+| Baseline bảo vệ `d0c396f` | còn nguyên |
+| Working tree | sạch (chỉ có thay đổi `.gitignore`) |
+| M13 fix `containerBundle()` | **còn nguyên** — `.lproj` tra qua `Bundle.main` trước |
+
+Đã thêm `.swiftpm/` vào `.gitignore` (Xcode tạo `xcuserstate`, 20 KB, không thuộc source).
+Đây là vệ sinh đóng gói, không đụng hành vi sản phẩm.
+
+## STEP 4 — Full test suite
+
+```
+swift test                  → 269 tests / 43 suites PASS
+swift build -c release      → 0 warnings
+```
+
+Baseline test giữ nguyên.
+
+## Trạng thái các bước còn lại
+
+Không thực hiện được, vì STEP 1 và STEP 2 chưa đạt:
+
+| STEP | Nội dung | Trạng thái |
+|---|---|---|
+| 5 | Build release có ký | **BLOCKED** |
+| 6 | Verify signature / hardened runtime | **BLOCKED** |
+| 7 | Verify self-contained (ẩn `.build`) | **PASS ở M13.0** (đã kiểm); chưa kiểm lại trên bản ký |
+| 8 | Bundle/resource content | **PASS ở M13.0**; chưa kiểm lại trên bản ký |
+| 9 | Notarization `status: Accepted` | **BLOCKED** |
+| 10 | Staple app | **BLOCKED** |
+| 11 | DMG ký + notarize + staple | **BLOCKED** |
+| 12 | Gatekeeper | **NOT TESTED** — `spctl --status` = `assessments disabled` |
+| 13 | Clean-machine install trên máy thứ hai | **BLOCKED** — không có artifact đã ký, không có máy thứ hai |
+| 14 | Final smoke 16/16 | **PASS ở M13.0** trên bản ad-hoc; chưa lặp trên bản ký |
+| 15 | SHA-256 của DMG cuối | Chưa có (DMG cuối chưa tồn tại) |
+| 16 | Final release audit | Xem dưới |
+
+## Final release audit (M13.2)
+
+```
+M11 Software Hardening:            PASS
+M12 Field Validation:              PASS
+M13 Packaging Audit:               PASS
+M13 Apple Signing:                 BLOCKED  (no Developer ID)
+M13 Application Notarization:      BLOCKED  (no credentials)
+M13 DMG Notarization:              BLOCKED
+M13 Stapling:                      BLOCKED
+M13 Gatekeeper:                    NOT TESTED (assessments disabled)
+M13 Clean Install:                 NOT TESTED on a second Mac
+M13 Physical MIDI:                 NOT TESTED
+
+Bundle ID:        com.hs.control
+Developer ID:     MISSING
+Team ID:          UNKNOWN
+Notary profile:   HSControlNotary (MISSING)
+Version:          0.1.0 (build 1)
+DMG:              build/HS CONTROL-0.1.0.dmg (AD-HOC, INTERNAL ONLY)
+SHA-256:          e5b2ff57e1323cf340f40ece20528f412ad776b3459a2968990d07d320ef1b25
+Git commit:       f1c75e2
+Test count:       269
+Test suites:      43
+Warnings:         0
+
+M13.2: BLOCKED
+```
+
+## Release decision
+
+```
+RELEASE BLOCKED — Apple signing credentials absent
+```
+
+Không có artifact nào đủ điều kiện phát hành. `build/HS CONTROL-0.1.0.dmg` hiện tại
+ký ad-hoc và **không được phân phối**.
+
+## Chính xác những gì cần có để mở khoá
+
+Chỉ chủ tài khoản Apple Developer thực hiện được:
+
+**A. Developer ID Application certificate**
+
+Cần **Apple Developer Program** (trả phí, 99 USD/năm). Tài khoản miễn phí **không** có
+quyền tạo Developer ID.
+
+```bash
+# Sau khi đăng nhập Apple ID trong Xcode → Settings → Accounts
+# và tạo certificate (Manage Certificates → Developer ID Application):
+security find-identity -v -p codesigning
+# PHẢI thấy:
+#   1) <40 hex> "Developer ID Application: <Tên> (<TEAMID>)"
+```
+
+**B. Notary credentials**
+
+Tạo app-specific password tại https://appleid.apple.com → Sign-In and Security →
+App-Specific Passwords, rồi:
+
+```bash
+xcrun notarytool store-credentials HSControlNotary \
+  --apple-id "<apple-id-cua-ban>" \
+  --team-id "<TEAMID>" \
+  --password "<app-specific-password>"
+```
+
+Nhập tương tác. **Không** đưa mật khẩu vào script, README, hay git — tôi sẽ không làm
+điều đó và không cần biết mật khẩu.
+
+**C. Xác nhận**
+
+```bash
+xcrun notarytool history --keychain-profile HSControlNotary
+# phải trả về lịch sử (kể cả rỗng) thay vì "No Keychain password item found"
+```
+
+Khi A, B, C đều đạt, chạy:
+
+```bash
+CODESIGN_IDENTITY="Developer ID Application: <Tên> (<TEAMID>)" \
+NOTARY_PROFILE="HSControlNotary" \
+Scripts/make-dmg.sh
+```
+
+Script đã sẵn sàng toàn bộ chuỗi: hardened runtime → timestamp → zip → notarize app →
+staple app → DMG → notarize DMG → staple DMG → `spctl --assess`.
+
+**D. Máy thứ hai cho Gatekeeper**
+
+Cần một Mac bật Gatekeeper bình thường (`spctl --status` = `assessments enabled`),
+không cài Xcode, không có source tree. Không dùng `xattr -d` hay tắt bảo vệ.
+
+---
+
 ## Final Status
 
 ```

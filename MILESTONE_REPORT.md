@@ -317,4 +317,22 @@ Không sửa code. Working tree sạch. Baseline `d0c396f` nguyên vẹn, fix P0
 > **M13.1 BLOCKED** — thiếu Developer ID Application certificate + Apple Developer account
 > + notarytool credentials. Đây là bước chỉ chủ tài khoản Apple Developer thực hiện được.
 
+## M13.2 — Final Signing & Release Verification
+
+Kiểm tra lại ngày 2026-11-06 (sau M13.1). Điều kiện vẫn chưa đạt:
+
+- `security find-identity -v -p codesigning` → **0 valid identities**
+- `login.keychain-db`: 0 Developer ID; `System.keychain`: 0 Developer ID
+- Xcode vẫn **không có** Apple account
+- `xcrun notarytool history --keychain-profile HSControlNotary` → **không tồn tại**
+- Gatekeeper: **`assessments disabled`**
+
+Đã dừng đúng tại STEP 1/2. Không ký, không notarize, không sửa code sản phẩm.
+Baseline `f1c75e2` sạch; `d0c396f` nguyên vẹn; fix P0 của M13 còn nguyên.
+269 test / 43 suite PASS, 0 warning.
+
+> **M13.2 BLOCKED** — RELEASE BLOCKED. Apple signing credentials absent.
+
+Không có artifact đủ điều kiện phát hành. DMG hiện tại vẫn ad-hoc, **không phân phối**.
+
 Artifact hiện tại ký ad-hoc, **chỉ dùng nội bộ, không phát hành**.
