@@ -25,7 +25,22 @@ enum Loc {
     private static let cacheLock = NSLock()
     private nonisolated(unsafe) static var cache = BundleCache()
 
+    /// Bundle SPM chứa tài nguyên, tìm được cả trong .app đã đóng gói.
+    ///
+    /// Vì sao không dùng thẳng `Bundle.module`: accessor SPM tìm bundle ở
+    /// `Bundle.main.bundleURL/HSControl_HSControl.bundle` (gốc .app). Nhưng codesign
+    /// từ chối nội dung không nằm trong `Contents/`, nên bundle phải ở
+    /// `Contents/Resources/`. Khi đó `Bundle.module` không tìm thấy và KHÔNG trả nil —
+    /// nó `fatalError`, làm app chết ngay khi khởi động trên máy khác.
+    ///
+    /// Nên: trong .app đã đóng gói, mọi tài nguyên (`.lproj`, `Assets.car`) đều nằm ở
+    /// `Contents/Resources` và `Bundle.main` đọc được trực tiếp. Chỉ khi không phải .app
+    /// (`swift run`) mới được chạm tới `Bundle.module`.
     private static func containerBundle() -> Bundle {
+        // .lproj nằm cạnh executable trong Contents/Resources -> Bundle.main thấy được.
+        if Bundle.main.path(forResource: AppLanguage.vietnamese.rawValue, ofType: "lproj") != nil {
+            return Bundle.main
+        }
         #if SWIFT_PACKAGE
         return Bundle.module
         #else
@@ -81,10 +96,17 @@ enum Loc {
 enum Theme {
 
     static func color(_ name: String, hex: String) -> Color {
-        #if SWIFT_PACKAGE
-        if let nsColor = NSColor(named: name, bundle: .module) { return Color(nsColor: nsColor) }
-        #endif
+        // `Assets.car` đã được đóng vào Contents/Resources, nên `NSColor(named:)` trên
+        // Bundle.main tìm thấy. KHÔNG dùng `bundle: .module` ở đây: trong .app đã ký,
+        // `.module` sẽ fatalError (xem `containerBundle`).
         if let nsColor = NSColor(named: name) { return Color(nsColor: nsColor) }
+        #if SWIFT_PACKAGE
+        // Chỉ đường chạy `swift run` mới cần bundle SPM (bundle có thể chưa nằm cạnh .app).
+        if Bundle.main.path(forResource: AppLanguage.vietnamese.rawValue, ofType: "lproj") == nil,
+           let nsColor = NSColor(named: name, bundle: .module) {
+            return Color(nsColor: nsColor)
+        }
+        #endif
         return Color(hex: hex)
     }
 

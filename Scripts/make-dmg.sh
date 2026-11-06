@@ -27,12 +27,28 @@ IDENTITY="${CODESIGN_IDENTITY:--}"
 if [ "$IDENTITY" = "-" ]; then
   echo "==> Không có CODESIGN_IDENTITY: ký ad-hoc"
   echo "    Máy đích sẽ thấy cảnh báo Gatekeeper. Ký Developer ID + notarize để phát hành thật."
-  codesign --force --deep --sign - "$APP"
+  codesign --force --sign - "$APP"
 else
   echo "==> Ký Developer ID: $IDENTITY"
-  # --options runtime là bắt buộc để notarize.
-  codesign --force --deep --options runtime --timestamp --sign "$IDENTITY" "$APP"
+  # --options runtime (hardened runtime) là điều kiện bắt buộc để notarize.
+  # --timestamp gắn timestamp tin cậy để chữ ký không hết hạn theo chứng chỉ.
+  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
   codesign --verify --deep --strict --verbose=2 "$APP"
+fi
+
+# Notarize APP trước rồi staple vào app.
+#
+# Vì sao không chỉ notarize DMG: khi người dùng kéo app ra /Applications, Gatekeeper
+# kiểm tra chính bundle app. Nếu app không có ticket đã staple, máy offline sẽ bị chặn.
+# Notarize bằng zip (Apple yêu cầu .zip/.dmg, không nhận .app trần).
+if [ -n "${NOTARY_PROFILE:-}" ] && [ "$IDENTITY" != "-" ]; then
+  echo "==> Notarize app (profile: $NOTARY_PROFILE)"
+  APP_ZIP="$OUT_TMP/$APP_NAME.zip"
+  ditto -c -k --keepParent "$APP" "$APP_ZIP"
+  xcrun notarytool submit "$APP_ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+  echo "==> Staple app"
+  xcrun stapler staple "$APP"
+  xcrun stapler validate "$APP"
 fi
 
 echo "==> Chuẩn bị nội dung DMG"
@@ -58,16 +74,20 @@ if [ "$IDENTITY" != "-" ]; then
   codesign --force --sign "$IDENTITY" "$DMG"
 fi
 
-if [ -n "${NOTARY_PROFILE:-}" ]; then
-  echo "==> Notarize (profile: $NOTARY_PROFILE)"
+# Notarize DMG sau khi app đã có ticket, để cả file DMG cũng qua được Gatekeeper.
+if [ -n "${NOTARY_PROFILE:-}" ] && [ "$IDENTITY" != "-" ]; then
+  echo "==> Notarize DMG"
   xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
-  echo "==> Staple"
+  echo "==> Staple DMG"
   xcrun stapler staple "$DMG"
   xcrun stapler validate "$DMG"
+  echo "==> Gatekeeper assessment"
+  spctl --assess --type execute --verbose=4 "$APP"
 elif [ "$IDENTITY" != "-" ]; then
   echo "==> Bỏ qua notarize: đặt NOTARY_PROFILE (xcrun notarytool store-credentials) để bật."
 else
   echo "==> Bỏ qua ký/notarize: cần Developer ID Application + Apple ID."
+  echo "    Artifact này chỉ dùng để test nội bộ, KHÔNG phát hành."
 fi
 
 echo "==> Xong: $DMG"

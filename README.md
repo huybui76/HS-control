@@ -65,6 +65,8 @@ hiệu năng timeline 5000 cue, và các invariant kiến trúc.
 Kết quả:
 [`M11_FIELD_VALIDATION.md`](M11_FIELD_VALIDATION.md) — **M11 SOFTWARE HARDENING PASS**
 [`M12_FIELD_VALIDATION.md`](M12_FIELD_VALIDATION.md) — **M12 FIELD VALIDATION PASS**
+[`M13_RELEASE_REPORT.md`](M13_RELEASE_REPORT.md) — M13 release engineering (signing blocked)
+[`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) — checklist phát hành
 Baseline: [`M11_BASELINE.md`](M11_BASELINE.md). Báo cáo milestone: [`MILESTONE_REPORT.md`](MILESTONE_REPORT.md).
 
 ---
@@ -211,6 +213,7 @@ Ngoài ra: các menu do macOS cung cấp (Apple, File, Edit, View, Window, Help 
 | M10 | DMG, ký Developer ID, notarize, staple | Xong phần DMG (`build/HS CONTROL-0.1.0.dmg`, ad-hoc); ký/notarize cần chứng chỉ của bạn |
 | M11 | Software hardening | **PASS** (269 test, 0 warning) |
 | M12 | Field validation trên Resolume + MIDI thật | **PASS** — 30 phút long-run, 0 crash, CPU khi rảnh 2 % |
+| M13 | Release / signing / notarization | **BLOCKED** — đóng gói xong, thiếu Developer ID để ký + notarize |
 
 ---
 

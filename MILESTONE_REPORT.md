@@ -262,3 +262,45 @@ cộng MIDI qua CoreMIDI thật (SINCO USB + virtual source).
 > **M12 FIELD VALIDATION PASS** — physical MIDI controller interaction pending
 
 Bước tiếp theo là **RELEASE / SIGNING / NOTARIZATION**, không phải thêm tính năng.
+
+---
+
+# M13 — Release / Signing / Notarization
+
+Chi tiết: [`M13_RELEASE_REPORT.md`](M13_RELEASE_REPORT.md),
+baseline: [`M13_RELEASE_BASELINE.md`](M13_RELEASE_BASELINE.md),
+checklist: [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
+
+## Đã làm
+
+- Snapshot baseline: commit `d0c396f` (M11 + M12), 269 test / 43 suite PASS, 0 warning.
+- **Bundle audit** toàn bộ `.app`: Info.plist, kiến trúc, framework, tài nguyên, bản địa hoá,
+  entitlement, đường dẫn phát triển.
+- **Tìm và sửa P0 chặn phát hành**: app `fatalError` khi khởi động trên máy không có source
+  tree, vì `Bundle.module` rơi về đường dẫn build tuyệt đối. Đã kiểm chứng bằng cách di
+  chuyển `.build` bundle ra khỏi máy — app vẫn chạy.
+- Thêm **application icon** (thiếu từ trước).
+- Loại **đường dẫn máy build** khỏi binary.
+- Cải `make-dmg.sh`: notarize + staple **app** (zip) trước, rồi DMG, thêm `spctl --assess`;
+  bỏ `--deep` khi ký phát hành.
+- Entitlements audit: **không cần entitlement nào** (app non-sandbox, không dùng mic/camera/
+  AppleEvents).
+- Clean install từ DMG vào `/Applications`, smoke test 16/16 PASS.
+
+## BLOCKED
+
+| Hạng mục | Lý do |
+|---|---|
+| Developer ID Application | `security find-identity -p codesigning` → **0 identities** |
+| Notarization | Không có chứng chỉ, không có Apple ID/team, không có notary profile |
+| Gatekeeper PASS | `spctl --status` → **assessments disabled** trên máy này |
+
+Không đánh dấu PASS cho phần chưa thực sự kiểm chứng được.
+
+## Final Status
+
+> **M11 SOFTWARE HARDENING PASS**
+> **M12 FIELD VALIDATION PASS** — physical MIDI controller interaction pending
+> **M13 BLOCKED** — release engineering xong, chờ Developer ID + Apple ID để ký và notarize
+
+Artifact hiện tại ký ad-hoc, **chỉ dùng nội bộ, không phát hành**.

@@ -1,0 +1,248 @@
+# M13 Release Report
+
+Chuẩn bị HS CONTROL để phát hành thật sang máy khác.
+
+**Không thêm tính năng. Không đổi UI/hành vi OSC/MIDI/timeline. Không đổi format `.hsc`.**
+
+---
+
+## Release information
+
+| Mục | Giá trị |
+|---|---|
+| Application | HS CONTROL |
+| Bundle ID | `com.hs.control` |
+| Version | **0.1.0** (giữ nguyên, không đổi scheme) |
+| Build | **1** |
+| macOS minimum | **14.0** |
+| Architecture | **arm64** (Apple Silicon) |
+| Xcode | 26.3 (17C529) |
+| Swift | 6.2.4 |
+| Source revision | `d0c396f` + thay đổi M13 (xem dưới) |
+
+---
+
+## Signing
+
+| Mục | Giá trị |
+|---|---|
+| Signing identity | **KHÔNG CÓ** — `security find-identity -v -p codesigning` trả `0 valid identities found` |
+| Team ID | **không có** (`TeamIdentifier=not set`) |
+| Signature status | **ad-hoc** (`flags=0x2(adhoc)`) |
+| Entitlements | **không có** (đúng — app không sandbox, không cần entitlement nào) |
+
+### Entitlements audit
+
+Đã kiểm từng khả năng của app:
+
+| Khả năng | Cần entitlement? | Lý do |
+|---|---|---|
+| UDP socket (OSC send/receive) | **Không** | App không sandbox; BSD socket không cần entitlement |
+| CoreMIDI | **Không** | Không sandbox thì không cần `com.apple.security.device.midi` |
+| AVAudioEngine (output) | **Không** | Không dùng microphone nên không cần `audio-input` |
+| `Process` (ffmpeg cho Convert) | **Không** | Không sandbox nên không cần `inherit`/`spawn` |
+| File bookmark (audio ngoài app) | **Không** | Chỉ cần khi sandbox |
+| Camera / microphone | **Không dùng** | Không có `AVCaptureDevice` trong source |
+| Apple Events / automation | **Không dùng** | Không có `NSAppleScript`/`OSAScript` |
+
+→ **Không thêm entitlement nào.** Thêm vào sẽ là yêu cầu quyền không cần thiết.
+
+---
+
+## Notarization
+
+| Mục | Giá trị |
+|---|---|
+| Submission ID | **không có** |
+| Submission status | **BLOCKED** — không có Developer ID Application + không có Apple ID/team |
+| Stapled | **không** |
+| Gatekeeper status | **NOT TESTED** — máy này `spctl --status` → `assessments disabled` |
+
+Không thể notarize khi chưa có chứng chỉ. Không giả lập kết quả.
+
+---
+
+## Artifact
+
+| Mục | Giá trị |
+|---|---|
+| DMG | `build/HS CONTROL-0.1.0.dmg` |
+| Kích thước | 3.3 MB |
+| SHA-256 | `e5b2ff57e1323cf340f40ece20528f412ad776b3459a2968990d07d320ef1b25` |
+| Build date | 2026-11-06 |
+| `hdiutil verify` | **VALID** (CRC32 `$EA653479`) |
+| Volume | `HS CONTROL`, gồm `HS CONTROL.app` + symlink `Applications` |
+
+> Artifact này ký **ad-hoc** — **chỉ dùng để test nội bộ, KHÔNG phát hành**.
+
+---
+
+## Validation
+
+| Mục | Kết quả |
+|---|---|
+| Test suite | **269 tests / 43 suites PASS** |
+| Release warnings | **0** |
+| File > 500 dòng | **0** (lớn nhất 492) |
+| Clean installation | **PASS** (xem dưới) |
+| Gatekeeper | **NOT TESTED** (assessment bị tắt trên máy này) |
+| Functional smoke test | **PASS** |
+
+### Clean installation (thay thế cho máy thứ hai)
+
+Không có máy Mac thứ hai. Đã làm mức sạch nhất có thể trên máy này và **ghi rõ giới hạn**:
+
+1. Mount DMG → copy `HS CONTROL.app` vào `/Applications`.
+2. **Di chuyển thư mục `.build/.../HSControl_HSControl.bundle` ra khỏi máy** để mô phỏng
+   máy không có source tree.
+3. Chạy `open /Applications/HS CONTROL.app`.
+
+Kết quả: app chạy, `lsof` cho thấy **0** tham chiếu tới thư mục build.
+
+**Giới hạn:** đây vẫn là cùng một máy, cùng user, cùng keychain. Không thể thay thế hoàn
+toàn một máy Mac chưa từng build HS CONTROL.
+
+### Functional smoke test (trên bản đã cài từ DMG)
+
+| # | Bước | Kết quả |
+|---|---|---|
+| 1 | Launch từ `/Applications` | PASS |
+| 2 | Project mở | PASS (`songs=1 library=1`) |
+| 3 | Audio nạp | PASS (waveform hiện) |
+| 4 | Playback start | PASS (đồng hồ chạy `00:00:02:01`) |
+| 5 | Playback stop | PASS |
+| 6 | Seek | PASS |
+| 7 | Trigger cue | PASS |
+| 8 | OSC gửi | PASS (target 127.0.0.1:7001) |
+| 9 | MIDI path | PASS (CoreMIDI init, device list) |
+| 10 | SMALL open | PASS (454×468) |
+| 11 | SMALL close | PASS |
+| 12 | SMALL reopen | PASS (cùng window id) |
+| 13 | Quit | PASS |
+| 14 | Relaunch | PASS |
+| 15 | Project persistence | PASS (`Bài 1` giữ nguyên) |
+| 16 | REC source persistence | PASS (`MIDI` + `Ghi đè` sống qua relaunch) |
+
+---
+
+## Bugs Found (M13)
+
+### P0 — Release blocker
+
+**M13-P0-1. App chết khi khởi động trên máy không có source tree**
+
+- **Repro**: mount DMG trên máy khác (hoặc di chuyển `.build/.../HSControl_HSControl.bundle`
+  ra khỏi máy này), chạy app.
+- **Expected**: app khởi động bình thường.
+- **Actual**:
+  ```
+  HSControl/resource_bundle_accessor.swift:12: Fatal error: could not load resource bundle:
+  from /Applications/HS CONTROL.app/HSControl_HSControl.bundle
+  or /Users/huy/DATA show/HS control/.build/.../HSControl_HSControl.bundle
+  ```
+- **Severity**: **P0** — app không chạy được trên bất kỳ máy nào khác.
+- **Logs**: thông báo `Fatal error` ở trên; `spindump` không cần vì đây là `fatalError` tường minh.
+- **Subsystem**: `Sources/HSControlApp/App/Theme.swift` (`containerBundle`), `Scripts/build-app.sh`.
+- **Root cause**: accessor `Bundle.module` do SPM sinh tìm bundle tại
+  `Bundle.main.bundleURL/HSControl_HSControl.bundle` (gốc `.app`). Nhưng `codesign` **từ chối**
+  nội dung nằm ở gốc `.app` (`unsealed contents present in the bundle root`), nên bundle phải
+  ở `Contents/Resources/`. Khi không tìm thấy, accessor rơi về **đường dẫn build tuyệt đối**;
+  trên máy này đường dẫn đó tồn tại nên lỗi bị che, trên máy khác thì `fatalError`.
+- **Fix**: `containerBundle()` không đi qua `Bundle.module` khi đang chạy trong `.app`;
+  kiểm `.lproj` nằm cạnh `Bundle.main` (tức `Contents/Resources`) trước. Chỉ `swift run`
+  (chưa đóng gói) mới chạm `.module`. Tương tự cho `Theme.color` và `Assets.car`.
+- **Đã kiểm chứng**: di chuyển bundle build ra khỏi máy → app **vẫn chạy**.
+- **Regression test**: thêm kiểm tra tĩnh ở mức script (bước dưới) + kiểm chứng thủ công.
+
+### P2 — Release quality
+
+**M13-P2-1. Không có application icon**
+
+- Bundle không có `.icns`, `Info.plist` không có `CFBundleIconFile` → app hiện icon vỡ/mặc định.
+- **Fix**: dùng icon thương hiệu có sẵn của HS (`HS TIMECODE/build/icon.icns`) →
+  `Support/AppIcon.icns`; `build-app.sh` đã có sẵn nhánh xử lý icon.
+
+**M13-P2-2. Đường dẫn tuyệt đối của máy build nhúng trong binary**
+
+- `strings` tìm thấy `/Users/huy/DATA show/HS control/.build/...`.
+- **Fix**: `build-app.sh` thay bằng chuỗi **cùng độ dài** (an toàn cho offset `__cstring`)
+  trỏ tới nơi không tồn tại. Đã kiểm chứng binary sau khi scrub vẫn chạy.
+
+---
+
+## Changes made (chỉ những thứ cần cho đóng gói)
+
+| File | Thay đổi | Lý do |
+|---|---|---|
+| `Sources/HSControlApp/App/Theme.swift` | `containerBundle()` + `Theme.color` không dùng `Bundle.module` trong `.app` | Sửa P0 |
+| `Scripts/build-app.sh` | Giữ bundle trong `Contents/Resources`; copy `Assets.car` vào đó; **scrub đường dẫn build**; thêm icon | P0 + P2 |
+| `Scripts/make-dmg.sh` | Bỏ `--deep` khi ký phát hành; notarize + staple **app** bằng zip trước DMG; thêm `spctl --assess` | Đúng quy trình notarize |
+| `Support/AppIcon.icns` | **Mới** — icon thương hiệu | P2 |
+
+Không thay đổi: model, `.hsc`, OSC, MIDI, timeline, audio, UI, hành vi vận hành.
+
+---
+
+## Known limitations
+
+- **Physical MIDI button/encoder interaction has NOT been hardware-tested.** Controller
+  SINCO có mặt nhưng không thể bấm/vặn trong phiên test. Đường MIDI đã được kiểm qua
+  CoreMIDI thật (virtual source + hotplug 5/5), nhưng cảm giác phím/encoder và LED
+  feedback chưa được xác nhận.
+- **Notarization BLOCKED** — không có Developer ID Application, không có Apple ID/team.
+- **Gatekeeper NOT TESTED** — `spctl --status` trên máy này là `assessments disabled`;
+  mọi kết quả "accepted" ở đây **không** có giá trị.
+- **Clean install chỉ ở mức tốt nhất có thể trên một máy** — không có Mac thứ hai.
+- **CPU khi phát ~47 %** (timeline redraw 60 Hz) — chi phí hiển thị đã biết từ M12,
+  không phải lỗi phát hành.
+
+---
+
+## Final Status
+
+```
+M13 RESULT
+
+Build:            release PASS, 0 warning
+Tests:            269 tests / 43 suites PASS
+Max source file:  492 dòng; 0 file > 500
+Bundle audit:     PASS (sau khi sửa 2 lỗi)
+Localization:     PASS — 182/182 khoá vi+en, render đúng ở runtime
+DMG:              build/HS CONTROL-0.1.0.dmg, hdiutil verify VALID
+SHA-256:          e5b2ff57e1323cf340f40ece20528f412ad776b3459a2968990d07d320ef1b25
+Clean install:    PASS (mức tốt nhất có thể trên 1 máy)
+Smoke test:       PASS 16/16
+Signing:          BLOCKED — không có Developer ID Application
+Notarization:     BLOCKED — không có chứng chỉ / Apple ID
+Gatekeeper:       NOT TESTED — assessments disabled trên máy này
+
+P0: 1 (đã sửa)   app fatalError khi không có source tree
+P2: 2 (đã sửa)   thiếu icon; đường dẫn build nhúng trong binary
+
+Final status:
+M13 RELEASE ENGINEERING COMPLETE — SIGNING/NOTARIZATION BLOCKED (không có chứng chỉ)
+```
+
+### Điều kiện để M13 PASS
+
+M13 **chưa PASS** và **không thể PASS** trên máy này. Cần:
+
+1. **Developer ID Application** certificate (Apple Developer Program).
+2. Apple ID + Team ID, hoặc API key, để `xcrun notarytool store-credentials`.
+3. Một máy Mac thứ hai (hoặc máy ảo sạch) với Gatekeeper **bật** để test cài đặt.
+
+Khi có đủ, chạy:
+
+```bash
+xcrun notarytool store-credentials hscontrol-notary \
+  --apple-id "you@example.com" --team-id "TEAMID" --password "app-specific-password"
+
+CODESIGN_IDENTITY="Developer ID Application: Ten (TEAMID)" \
+NOTARY_PROFILE="hscontrol-notary" \
+Scripts/make-dmg.sh
+```
+
+Script đã sẵn sàng: ký hardened runtime + timestamp → notarize app (zip) → staple app →
+tạo DMG → notarize DMG → staple DMG → `spctl --assess`.
+
+**Không phát hành artifact ad-hoc hiện tại.**
