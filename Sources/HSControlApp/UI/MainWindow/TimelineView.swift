@@ -13,7 +13,7 @@ final class TimelineView: NSView {
 
     // MARK: - Layout
 
-    static let gutterWidth: CGFloat = 62
+    static let gutterWidth: CGFloat = 108
     static let rulerHeight: CGFloat = 26
     static let audioRowFactor: CGFloat = 1.6
     static let minPixelsPerSecond: CGFloat = 0.5
@@ -57,6 +57,18 @@ final class TimelineView: NSView {
     var onDropSongs: (([UUID], Double, UUID) -> Void)?
     /// Báo model khi user cuộn/zoom trong view — giữ một nguồn sự thật cho viewport.
     var onViewportChange: ((Double, Double) -> Void)?
+    /// Bấm icon khoá trong gutter.
+    var onToggleLaneLock: ((UUID) -> Void)?
+    /// Bấm icon xoá trong gutter (model hỏi xác nhận).
+    var onRequestRemoveLane: ((UUID) -> Void)?
+    /// Tạo cue trống tại đúng frame dưới con trỏ.
+    var onCreateEmptyCue: ((Int, String) -> Void)?
+    /// Hành động từ menu ngữ cảnh.
+    var onContextAction: ((TimelineContextAction) -> Void)?
+
+    enum TimelineContextAction {
+        case copy, cut, paste, duplicate, delete
+    }
 
     // MARK: - Layers
 
@@ -241,7 +253,19 @@ final class TimelineView: NSView {
             onSeek?(frame(forX: point.x))
             return
         }
-        if point.x < Self.gutterWidth { return }
+        if point.x < Self.gutterWidth {
+            for row in rows {
+                if Self.lockButtonRect(row: row).contains(point) {
+                    onToggleLaneLock?(row.lane.id)
+                    return
+                }
+                if Self.deleteButtonRect(row: row).contains(point) {
+                    onRequestRemoveLane?(row.lane.id)
+                    return
+                }
+            }
+            return
+        }
 
         if let hit = hitClip(at: point) {
             if tool == .select {
@@ -280,6 +304,10 @@ final class TimelineView: NSView {
         onClearSelection?()
         dragState = .playhead
         onSeek?(frame(forX: point.x))
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        handleRightClick(event)
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -342,6 +370,11 @@ final class TimelineView: NSView {
             if rect.contains(point) { return (clip, rect) }
         }
         return nil
+    }
+
+    /// Tên lane dưới một điểm.
+    func laneName(at point: CGPoint) -> String? {
+        rows.first { point.y >= $0.y && point.y < $0.y + $0.height }?.lane.name
     }
 
     func hitCue(at point: CGPoint) -> UUID? {

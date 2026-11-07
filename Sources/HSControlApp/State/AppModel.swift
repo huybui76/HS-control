@@ -37,6 +37,10 @@ final class AppModel {
     var selectedFolderID: UUID?
     var selectedCueIDs: Set<UUID> = []
     var selectedClipID: UUID?
+    /// Lane đang được chọn trong gutter (để tô sáng + xác nhận xoá).
+    var selectedLaneID: UUID?
+    /// Lane đang chờ xác nhận xoá. nil = không hiện hộp thoại.
+    var pendingLaneDeletionID: UUID?
     var selectedTab: RightTab = .osc
     var timelineTool: TimelineTool = .select
     var followPlayhead = false

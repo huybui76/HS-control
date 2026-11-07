@@ -71,6 +71,10 @@ struct OSCHighVolumeStressTests {
 
     @Test("Burst 100.000 packet với gate tắt: không decode, không sập")
     func burst100kGateOff() throws {
+        try HeavyTestLock.run { try burst100kGateOffBody() }
+    }
+
+    private func burst100kGateOffBody() throws {
         let port = UInt16.random(in: 40_000...60_000)
         let receiver = OSCReceiver()
         receiver.setDecodeEnabled(false)
@@ -100,6 +104,10 @@ struct OSCHighVolumeStressTests {
 
     @Test("Burst 100.000 packet với gate bật: decode, monitor bounded")
     func burst100kGateOn() throws {
+        try HeavyTestLock.run { try burst100kGateOnBody() }
+    }
+
+    private func burst100kGateOnBody() throws {
         let port = UInt16.random(in: 40_000...60_000)
         let receiver = OSCReceiver()
         receiver.setDecodeEnabled(true)
@@ -131,6 +139,10 @@ struct OSCHighVolumeStressTests {
 
     @Test("Burst hỗn hợp telemetry + connect: filter loại đúng")
     func mixedBurstFilter() throws {
+        try HeavyTestLock.run { try mixedBurstFilterBody() }
+    }
+
+    private func mixedBurstFilterBody() throws {
         let port = UInt16.random(in: 40_000...60_000)
         let receiver = OSCReceiver()
         receiver.setDecodeEnabled(true)
@@ -167,6 +179,10 @@ struct OSCHighVolumeStressTests {
 
     @Test("Paced 5.000 packet/s (mức Resolume thật): decode KHÔNG mất packet")
     func pacedRealisticRateNoLoss() throws {
+        try HeavyTestLock.run { try pacedRealisticRateNoLossBody() }
+    }
+
+    private func pacedRealisticRateNoLossBody() throws {
         let port = UInt16.random(in: 40_000...60_000)
         let receiver = OSCReceiver()
         receiver.setDecodeEnabled(true)
@@ -222,6 +238,10 @@ struct OSCHighVolumeStressTests {
 
     @Test("Receiver start/stop 20 lần liên tiếp không rò fd")
     func repeatedStartStopNoLeak() throws {
+        try HeavyTestLock.run { try repeatedStartStopNoLeakBody() }
+    }
+
+    private func repeatedStartStopNoLeakBody() throws {
         let port = UInt16.random(in: 40_000...60_000)
         let receiver = OSCReceiver()
         receiver.setDecodeEnabled(false)

@@ -202,33 +202,4 @@ extension TimelineView {
         text.draw(at: CGPoint(x: rect.minX + 5, y: rect.maxY - size.height - 2), withAttributes: attributes)
     }
 
-    func drawGutter(context: CGContext) {
-        context.setFillColor(NSColor(Theme.panel).cgColor)
-        context.fill(CGRect(x: 0, y: 0, width: Self.gutterWidth, height: bounds.height))
-
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedSystemFont(ofSize: 10, weight: .semibold),
-            .foregroundColor: NSColor(Theme.dim)
-        ]
-        for row in rows {
-            let color: NSColor
-            switch row.lane.kind {
-            case .video: color = NSColor(Theme.blue)
-            case .audio: color = NSColor(Theme.green)
-            case .record: color = NSColor(Theme.accent)
-            }
-            context.setFillColor(color.withAlphaComponent(0.9).cgColor)
-            context.fill(CGRect(x: 10, y: row.y + row.height / 2 - 6, width: 3, height: 12))
-            (row.lane.name as NSString).draw(
-                at: CGPoint(x: 20, y: row.y + row.height / 2 - 6),
-                withAttributes: attributes
-            )
-        }
-
-        context.setStrokeColor(NSColor(Theme.line).cgColor)
-        context.setLineWidth(1)
-        context.move(to: CGPoint(x: Self.gutterWidth, y: 0))
-        context.addLine(to: CGPoint(x: Self.gutterWidth, y: bounds.height))
-        context.strokePath()
-    }
 }

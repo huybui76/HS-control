@@ -225,3 +225,89 @@ extension AppModel {
     }
 
 }
+
+// MARK: - Lane
+
+extension AppModel {
+
+    /// Thêm lane mới cùng loại ngay sau lane cuối của loại đó.
+    @discardableResult
+    func addLane(kind: LaneKind) -> Lane? {
+        guard var folder = activeFolder else { return nil }
+        guard let lane = folder.addLane(kind: kind) else { return nil }
+        commitFolder(folder, label: Loc.t("undo.addLane"))
+        selectedLaneID = lane.id
+        return lane
+    }
+
+    /// Xoá lane cùng dữ liệu nằm trên lane (chỉ trong timeline).
+    func removeLane(id: UUID) {
+        guard var folder = activeFolder else { return }
+        guard folder.canRemoveLane(id: id) else {
+            statusMessage = Loc.t("lane.cannotRemoveLast")
+            return
+        }
+        guard folder.removeLane(id: id) else { return }
+        if selectedLaneID == id { selectedLaneID = nil }
+        commitFolder(folder, label: Loc.t("undo.removeLane"))
+        refreshTransport()
+    }
+
+    /// Bật/tắt khoá lane. Khoá chỉ chặn SỬA; xem và phát vẫn bình thường.
+    func toggleLaneLock(id: UUID) {
+        guard var folder = activeFolder, let lane = folder.lane(withID: id) else { return }
+        folder.setLaneLocked(id: id, locked: !lane.isLocked)
+        commitFolder(folder, label: Loc.t("undo.lockLane"))
+    }
+
+    /// Mở hộp thoại xác nhận xoá lane. Không xoá ngay.
+    func requestRemoveLane(id: UUID) {
+        guard let folder = activeFolder, folder.lane(withID: id) != nil else { return }
+        guard folder.canRemoveLane(id: id) else {
+            statusMessage = Loc.t("lane.cannotRemoveLast")
+            return
+        }
+        pendingLaneDeletionID = id
+    }
+
+    /// Tạo cue TRỐNG tại đúng frame dưới con trỏ.
+    ///
+    /// Address rỗng nên `sendCue` bỏ qua — cue trống không bao giờ bắn OSC sai.
+    /// Dùng để đặt chỗ trước rồi điền address/args trong Inspector.
+    @discardableResult
+    func createEmptyCue(atFrame frame: Int, laneName: String) -> UUID? {
+        guard var folder = activeFolder else { return nil }
+        guard let lane = folder.lane(named: laneName) else { return nil }
+        guard !lane.isLocked else {
+            statusMessage = Loc.t("lane.lockedHint")
+            return nil
+        }
+        let definition = CueDefinition(
+            name: Loc.t("cue.emptyName"),
+            address: "",
+            args: [],
+            mode: .trigger
+        )
+        folder.cues.append(definition)
+        let placement = CuePlacement(
+            cueID: definition.id,
+            frame: max(0, frame),
+            laneName: laneName
+        )
+        folder.placements.append(placement)
+        commitFolder(folder, label: Loc.t("undo.addCue"))
+        selectedCueIDs = [placement.id]
+        selectedClipID = nil
+        return placement.id
+    }
+
+    /// Số liệu để hiện trong hộp thoại xác nhận xoá lane.
+    func laneDeletionSummary(id: UUID) -> (cueCount: Int, clipCount: Int)? {
+        guard let folder = activeFolder, folder.lane(withID: id) != nil else { return nil }
+        return (folder.cueCount(onLaneID: id), folder.clipCount(onLaneID: id))
+    }
+
+    func isLaneLocked(_ id: UUID) -> Bool {
+        activeFolder?.isLaneLocked(id: id) ?? false
+    }
+}

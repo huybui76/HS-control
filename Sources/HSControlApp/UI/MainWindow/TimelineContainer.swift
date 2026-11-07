@@ -94,6 +94,25 @@ struct TimelineContainer: NSViewRepresentable {
                 self.model.viewStartSeconds = seconds
                 self.model.timelinePixelsPerSecond = pixelsPerSecond
             }
+            view.onToggleLaneLock = { [weak self] laneID in
+                self?.model.toggleLaneLock(id: laneID)
+            }
+            view.onRequestRemoveLane = { [weak self] laneID in
+                self?.model.requestRemoveLane(id: laneID)
+            }
+            view.onCreateEmptyCue = { [weak self] frame, laneName in
+                self?.model.createEmptyCue(atFrame: frame, laneName: laneName)
+            }
+            view.onContextAction = { [weak self] action in
+                guard let self else { return }
+                switch action {
+                case .copy: self.model.copySelection()
+                case .cut: self.model.cutSelection()
+                case .paste: self.model.pasteSelection()
+                case .duplicate: self.model.duplicateSelection()
+                case .delete: self.model.deleteSelection()
+                }
+            }
             view.onDropSongs = { [weak self] songIDs, seconds, laneID in
                 guard let self else { return }
                 for songID in songIDs {

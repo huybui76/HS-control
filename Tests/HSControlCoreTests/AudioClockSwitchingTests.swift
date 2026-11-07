@@ -24,6 +24,10 @@ struct AudioClockSwitchingTests {
     @Test("Case A: Music dừng, SFX tiếp quản và timeline KHÔNG nhảy")
     func caseA_musicToSfx() throws {
         guard Fixture.engineAvailable() else { return }
+        try HeavyTestLock.run { try caseABody() }
+    }
+
+    private func caseABody() throws {
 
         let laneA = Lane(name: "A1", kind: .audio)
         let laneB = Lane(name: "A2", kind: .audio)
@@ -77,6 +81,10 @@ struct AudioClockSwitchingTests {
     @Test("Case B: mọi audio dừng -> monotonic, không nhảy 0/lùi/vọt")
     func caseB_allAudioToMonotonic() throws {
         guard Fixture.engineAvailable() else { return }
+        try HeavyTestLock.run { try caseBBody() }
+    }
+
+    private func caseBBody() throws {
 
         let lane = Lane(name: "A1", kind: .audio)
         var folder = Folder(name: "Bài", lanes: [lane])

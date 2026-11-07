@@ -74,6 +74,10 @@
 	<string>Sample rate</string>
 	<key>convert.start</key>
 	<string>Start</string>
+	<key>cue.addHere</key>
+	<string>Add cue here</string>
+	<key>cue.emptyName</key>
+	<string>Empty cue</string>
 	<key>cue.search</key>
 	<string>Search cues…</string>
 	<key>info.next</key>
@@ -100,6 +104,34 @@
 	<string>Note</string>
 	<key>inspector.trigger</key>
 	<string>Trigger</string>
+	<key>lane.addAudio</key>
+	<string>Add A lane</string>
+	<key>lane.addRecord</key>
+	<string>Add R lane</string>
+	<key>lane.addVideo</key>
+	<string>Add V lane</string>
+	<key>lane.cancel</key>
+	<string>Cancel</string>
+	<key>lane.cannotRemoveLast</key>
+	<string>At least one lane of this type must remain</string>
+	<key>lane.lock</key>
+	<string>Lock lane</string>
+	<key>lane.lockedHint</key>
+	<string>Lane is locked — unlock to edit</string>
+	<key>lane.remove</key>
+	<string>Delete lane</string>
+	<key>lane.removeConfirm</key>
+	<string>Delete lane</string>
+	<key>lane.removeDetail</key>
+	<string>This lane has %d cue(s) and %d audio clip(s).</string>
+	<key>lane.removeSafeNote</key>
+	<string>Removed from the timeline only. Audio files in the Library and on disk are not deleted.</string>
+	<key>lane.removeTitle</key>
+	<string>Delete lane %@?</string>
+	<key>lane.toolbar</key>
+	<string>Add lane</string>
+	<key>lane.unlock</key>
+	<string>Unlock lane</string>
 	<key>left.cues</key>
 	<string>CUE</string>
 	<key>left.library</key>
@@ -337,6 +369,8 @@ Turn it on to start receiving.</string>
 	<string>Add clip</string>
 	<key>undo.addCue</key>
 	<string>Add cue</string>
+	<key>undo.addLane</key>
+	<string>Add lane</string>
 	<key>undo.cutClip</key>
 	<string>Cut clip</string>
 	<key>undo.cutCue</key>
@@ -351,6 +385,8 @@ Turn it on to start receiving.</string>
 	<string>Edit clip</string>
 	<key>undo.editCue</key>
 	<string>Edit cue</string>
+	<key>undo.lockLane</key>
+	<string>Lock lane</string>
 	<key>undo.moveClip</key>
 	<string>Move clip</string>
 	<key>undo.moveCue</key>
@@ -363,6 +399,8 @@ Turn it on to start receiving.</string>
 	<string>Record MIDI</string>
 	<key>undo.recordSession</key>
 	<string>REC session</string>
+	<key>undo.removeLane</key>
+	<string>Remove lane</string>
 	<key>undo.trimClip</key>
 	<string>Trim clip</string>
 	<key>window.main</key>

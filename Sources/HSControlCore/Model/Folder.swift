@@ -77,6 +77,104 @@ public struct Folder: Codable, Identifiable, Equatable, Sendable {
         ]
     }
 
+    // MARK: - Quản lý lane
+
+    /// Cue tham chiếu lane bằng TÊN, audio clip bằng ID. Xoá lane phải dọn cả hai.
+
+    /// Có thể xoá lane này không: luôn phải còn ít nhất một lane cùng loại,
+    /// nếu không Bài sẽ mất chỗ chứa cue (V/R) hoặc chỗ đặt audio (A).
+    public func canRemoveLane(id: UUID) -> Bool {
+        guard let lane = lane(withID: id) else { return false }
+        let sameKind = lanes.filter { $0.kind == lane.kind }
+        return sameKind.count > 1
+    }
+
+    /// Số cue đang nằm trên lane (theo tên lane).
+    public func cueCount(onLaneID id: UUID) -> Int {
+        guard let lane = lane(withID: id) else { return 0 }
+        return placements.filter { $0.laneName == lane.name }.count
+    }
+
+    /// Số clip audio đang nằm trên lane (theo ID lane).
+    public func clipCount(onLaneID id: UUID) -> Int {
+        audioClips.filter { $0.laneID == id }.count
+    }
+
+    /// Thêm lane mới cùng loại, đặt ngay sau lane cuối của loại đó.
+    /// Trả về lane vừa tạo, hoặc nil nếu không hợp lệ.
+    @discardableResult
+    public mutating func addLane(kind: LaneKind) -> Lane? {
+        let sameKind = lanes.filter { $0.kind == kind }
+        let nextIndex = sameKind.count + 1
+        let name = "\(kind.shortLabel)\(nextIndex)"
+        // Tránh trùng tên nếu user đã xoá lane giữa chừng rồi thêm lại.
+        var candidate = name
+        var suffix = nextIndex
+        while lanes.contains(where: { $0.name == candidate }) {
+            suffix += 1
+            candidate = "\(kind.shortLabel)\(suffix)"
+        }
+        let lane = Lane(name: candidate, kind: kind)
+
+        // Chèn sau lane cuối cùng của cùng loại, để thứ tự V/A/R được giữ.
+        if let lastIndex = lanes.lastIndex(where: { $0.kind == kind }) {
+            lanes.insert(lane, at: lastIndex + 1)
+        } else {
+            lanes.append(lane)
+        }
+        return lane
+    }
+
+    /// Xoá lane và toàn bộ dữ liệu NẰM TRÊN LANE ĐÓ (chỉ trong timeline).
+    ///
+    /// Không xoá file nhạc, không xoá Song trong Library. Cue definition chỉ bị xoá
+    /// khi không còn placement nào khác trỏ tới.
+    /// Trả về false nếu vi phạm quy tắc "phải còn lane cùng loại".
+    @discardableResult
+    public mutating func removeLane(id: UUID) -> Bool {
+        guard let lane = lane(withID: id), canRemoveLane(id: id) else { return false }
+
+        // 1) Cue trên lane: xoá placement theo tên lane.
+        let removedPlacementCueIDs = Set(
+            placements.filter { $0.laneName == lane.name }.map(\.cueID)
+        )
+        placements.removeAll { $0.laneName == lane.name }
+
+        // 2) Xoá definition mồ côi (không còn placement nào trỏ tới).
+        let remainingCueIDs = Set(placements.map(\.cueID))
+        cues.removeAll { removedPlacementCueIDs.contains($0.id) && !remainingCueIDs.contains($0.id) }
+
+        // 3) Clip audio trên lane: xoá instance, KHÔNG xoá Song.
+        audioClips.removeAll { $0.laneID == id }
+
+        // 4) Bỏ lane khỏi danh sách.
+        lanes.removeAll { $0.id == id }
+
+        // 5) Nếu lane REC bị xoá, chuyển sang lane R còn lại.
+        if recLaneID == id {
+            recLaneID = lanes.first { $0.kind == .record }?.id
+        }
+        return true
+    }
+
+    /// Đổi trạng thái khoá. Khi khoá, mọi thao tác sửa trên lane bị chặn.
+    @discardableResult
+    public mutating func setLaneLocked(id: UUID, locked: Bool) -> Bool {
+        guard let index = lanes.firstIndex(where: { $0.id == id }) else { return false }
+        lanes[index].isLocked = locked
+        return true
+    }
+
+    /// Lane có đang khoá không. Dùng để chặn kéo/xoá/trim.
+    public func isLaneLocked(id: UUID) -> Bool {
+        lane(withID: id)?.isLocked ?? false
+    }
+
+    /// Lane chứa cue theo tên có đang khoá không.
+    public func isLaneLocked(named name: String) -> Bool {
+        lane(named: name)?.isLocked ?? false
+    }
+
     // MARK: - Truy vấn
 
     public func cue(withID cueID: UUID) -> CueDefinition? {

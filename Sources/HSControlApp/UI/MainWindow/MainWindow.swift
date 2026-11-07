@@ -16,6 +16,9 @@ struct MainWindow: View {
                 VStack(spacing: 0) {
                     TransportBar()
                     Divider().overlay(Theme.line)
+                    // Thanh thêm lane nằm NGOÀI timeline, ngay trên timeline.
+                    LaneToolbar()
+                    Divider().overlay(Theme.line)
                     TimelineContainer()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     Divider().overlay(Theme.line)

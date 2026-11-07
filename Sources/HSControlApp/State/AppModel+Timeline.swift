@@ -115,8 +115,17 @@ extension AppModel {
             if let clipID = selectedClipID { deleteClip(clipID) }
             return
         }
-        let removedCueIDs = Set(folder.placements.filter { cueIDs.contains($0.id) }.map(\.cueID))
-        folder.placements.removeAll { cueIDs.contains($0.id) }
+        // Cue trên lane khoá không được xoá; các cue khác vẫn xoá bình thường.
+        let deletable = Set(folder.placements.filter { placement in
+            cueIDs.contains(placement.id) && !folder.isLaneLocked(named: placement.laneName)
+        }.map(\.id))
+        if deletable.count < cueIDs.count { statusMessage = Loc.t("lane.lockedHint") }
+        guard !deletable.isEmpty else {
+            selectedCueIDs.subtract(cueIDs.subtracting(deletable))
+            return
+        }
+        let removedCueIDs = Set(folder.placements.filter { deletable.contains($0.id) }.map(\.cueID))
+        folder.placements.removeAll { deletable.contains($0.id) }
         // Xoá definition mồ côi.
         let remaining = Set(folder.placements.map(\.cueID))
         folder.cues.removeAll { removedCueIDs.contains($0.id) && !remaining.contains($0.id) }
@@ -127,6 +136,11 @@ extension AppModel {
     func updateCuePlacement(_ placementID: UUID, frame: Int? = nil, duration: Int? = nil, enabled: Bool? = nil) {
         guard var folder = activeFolder,
               let index = folder.placements.firstIndex(where: { $0.id == placementID }) else { return }
+        // Lane khoá: chặn SỬA (kéo/trim/đổi duration). Xem và phát vẫn bình thường.
+        guard !folder.isLaneLocked(named: folder.placements[index].laneName) else {
+            statusMessage = Loc.t("lane.lockedHint")
+            return
+        }
         if let frame { folder.placements[index].frame = max(0, frame) }
         if let duration { folder.placements[index].durationFrames = max(0, duration) }
         if let enabled { folder.placements[index].isEnabled = enabled }
@@ -163,6 +177,11 @@ extension AppModel {
 
     func deleteClip(_ clipID: UUID) {
         guard var folder = activeFolder else { return }
+        if let clip = folder.audioClips.first(where: { $0.id == clipID }),
+           folder.isLaneLocked(id: clip.laneID) {
+            statusMessage = Loc.t("lane.lockedHint")
+            return
+        }
         folder.audioClips.removeAll { $0.id == clipID }
         if selectedClipID == clipID { selectedClipID = nil }
         commitFolder(folder, label: Loc.t("undo.deleteClip"))
@@ -171,6 +190,11 @@ extension AppModel {
     func updateAudioClip(_ clip: AudioClip) {
         guard var folder = activeFolder,
               let index = folder.audioClips.firstIndex(where: { $0.id == clip.id }) else { return }
+        // Lane khoá: chặn move/trim/đổi thuộc tính clip.
+        guard !folder.isLaneLocked(id: folder.audioClips[index].laneID) else {
+            statusMessage = Loc.t("lane.lockedHint")
+            return
+        }
         folder.audioClips[index] = clip
         commitFolder(folder, label: Loc.t("undo.editClip"))
     }
@@ -195,6 +219,10 @@ extension AppModel {
     func cutClip(_ clipID: UUID, atFrame frame: Int) -> Bool {
         guard var folder = activeFolder,
               let index = folder.audioClips.firstIndex(where: { $0.id == clipID }) else { return false }
+        guard !folder.isLaneLocked(id: folder.audioClips[index].laneID) else {
+            statusMessage = Loc.t("lane.lockedHint")
+            return false
+        }
         let seconds = Double(frame) / transport.fps.value
         guard let (left, right) = folder.audioClips[index].split(atTimelineSeconds: seconds) else { return false }
         folder.audioClips[index] = left
@@ -209,6 +237,10 @@ extension AppModel {
         guard var folder = activeFolder,
               let index = folder.placements.firstIndex(where: { $0.id == placementID }) else { return false }
         let placement = folder.placements[index]
+        guard !folder.isLaneLocked(named: placement.laneName) else {
+            statusMessage = Loc.t("lane.lockedHint")
+            return false
+        }
         let newDuration = max(0, frame - placement.frame)
         guard newDuration > 0 else { return false }
         folder.placements[index].durationFrames = newDuration
@@ -219,6 +251,10 @@ extension AppModel {
     func duplicateClip(_ clipID: UUID) {
         guard var folder = activeFolder,
               let clip = folder.audioClips.first(where: { $0.id == clipID }) else { return }
+        guard !folder.isLaneLocked(id: clip.laneID) else {
+            statusMessage = Loc.t("lane.lockedHint")
+            return
+        }
         let copy = clip.duplicated(atTimelineStart: clip.timelineEnd)
         folder.audioClips.append(copy)
         commitFolder(folder, label: Loc.t("undo.duplicateClip"))
@@ -280,6 +316,8 @@ extension AppModel {
         for index in folder.placements.indices {
             let id = folder.placements[index].id
             guard let origin = interactionBaseFrames[id] else { continue }
+            // Lane khoá: giữ nguyên mốc gốc, không dời theo nhóm.
+            guard !folder.isLaneLocked(named: folder.placements[index].laneName) else { continue }
             folder.placements[index].frame = max(0, origin + delta)
         }
         commitFolderNoUndo(folder)

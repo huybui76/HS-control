@@ -74,6 +74,10 @@
 	<string>Sample rate</string>
 	<key>convert.start</key>
 	<string>Bắt đầu</string>
+	<key>cue.addHere</key>
+	<string>Thêm cue tại đây</string>
+	<key>cue.emptyName</key>
+	<string>Cue trống</string>
 	<key>cue.search</key>
 	<string>Tìm cue…</string>
 	<key>info.next</key>
@@ -100,6 +104,34 @@
 	<string>Ghi chú</string>
 	<key>inspector.trigger</key>
 	<string>Kích hoạt</string>
+	<key>lane.addAudio</key>
+	<string>Thêm lane A</string>
+	<key>lane.addRecord</key>
+	<string>Thêm lane R</string>
+	<key>lane.addVideo</key>
+	<string>Thêm lane V</string>
+	<key>lane.cancel</key>
+	<string>Huỷ</string>
+	<key>lane.cannotRemoveLast</key>
+	<string>Phải còn ít nhất một lane cùng loại</string>
+	<key>lane.lock</key>
+	<string>Khoá lane</string>
+	<key>lane.lockedHint</key>
+	<string>Lane đang khoá — mở khoá để sửa</string>
+	<key>lane.remove</key>
+	<string>Xoá lane</string>
+	<key>lane.removeConfirm</key>
+	<string>Xoá lane</string>
+	<key>lane.removeDetail</key>
+	<string>Lane này có %d cue và %d clip audio.</string>
+	<key>lane.removeSafeNote</key>
+	<string>Chỉ xoá khỏi timeline. File nhạc trong Library và trên ổ đĩa không bị xoá.</string>
+	<key>lane.removeTitle</key>
+	<string>Xoá lane %@?</string>
+	<key>lane.toolbar</key>
+	<string>Thêm lane</string>
+	<key>lane.unlock</key>
+	<string>Mở khoá lane</string>
 	<key>left.cues</key>
 	<string>CUE</string>
 	<key>left.library</key>
@@ -337,6 +369,8 @@ Bật công tắc để bắt đầu nhận.</string>
 	<string>Thêm clip</string>
 	<key>undo.addCue</key>
 	<string>Thêm cue</string>
+	<key>undo.addLane</key>
+	<string>Thêm lane</string>
 	<key>undo.cutClip</key>
 	<string>Cắt clip</string>
 	<key>undo.cutCue</key>
@@ -351,6 +385,8 @@ Bật công tắc để bắt đầu nhận.</string>
 	<string>Sửa clip</string>
 	<key>undo.editCue</key>
 	<string>Sửa cue</string>
+	<key>undo.lockLane</key>
+	<string>Khoá lane</string>
 	<key>undo.moveClip</key>
 	<string>Dời clip</string>
 	<key>undo.moveCue</key>
@@ -363,6 +399,8 @@ Bật công tắc để bắt đầu nhận.</string>
 	<string>Ghi MIDI</string>
 	<key>undo.recordSession</key>
 	<string>Phiên REC</string>
+	<key>undo.removeLane</key>
+	<string>Xoá lane</string>
 	<key>undo.trimClip</key>
 	<string>Trim clip</string>
 	<key>window.main</key>
