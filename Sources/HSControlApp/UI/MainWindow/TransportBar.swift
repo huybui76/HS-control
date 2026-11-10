@@ -1,76 +1,88 @@
 import SwiftUI
 import HSControlCore
 
-/// Thanh transport + REC chips + timecode.
+/// Thanh transport + REC chips + speed.
+///
+/// Timecode HIỆN TẠI/NEXT/CÒN LẠI đã chuyển lên `TimelineHeader` (hierarchy giống
+/// HS TIMECODE), nên thanh này chỉ còn điều khiển — không còn hiển thị timecode lớn.
 struct TransportBar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
 
+        // Hai hàng như reference: hàng 1 = transport + speed, hàng 2 = REC chips.
+        // Tách hàng để chip không bị cắt chữ khi cửa sổ hẹp.
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 16) {
+            HStack(alignment: .center, spacing: 10) {
                 transportButtons
-                    .frame(width: 178, alignment: .leading)
 
-                timecodeDisplay
+                Spacer(minLength: 6)
 
-                Spacer(minLength: 8)
-
-                infoStrip
-                    .frame(maxWidth: 360, alignment: .trailing)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-
-            Divider().overlay(Theme.line)
-
-            HStack(spacing: 8) {
-                recChips
-                Spacer(minLength: 4)
                 speedPicker
+
+                Divider().frame(height: 18).overlay(Theme.line)
+
+                clockSource
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(Theme.panel)
+
+            Divider().overlay(Theme.line.opacity(0.6))
+
+            HStack(spacing: 6) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    recChips
+                }
+                Spacer(minLength: 4)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .background(Theme.panel2)
         }
-        .background(Theme.panel2)
+        .background(Theme.panel)
     }
 
     // MARK: - Nút
 
     private var transportButtons: some View {
-        HStack(spacing: 6) {
-            TransportButton(icon: "backward.end.fill", help: "Home") {
+        HStack(spacing: 5) {
+            TransportButton(icon: "backward.end.fill", help: Loc.t("transport.home")) {
                 model.seek(toFrame: 0)
             }
             TransportButton(
+                icon: "gobackward",
+                help: Loc.t("transport.rewind")
+            ) {
+                model.nudge(frames: -model.transport.fps.value * 2)
+            }
+            TransportButton(
                 icon: model.transport.isPlaying ? "pause.fill" : "play.fill",
-                help: "Space",
+                help: Loc.t("transport.playPause"),
                 tint: Theme.green
             ) {
                 model.togglePlay()
             }
-            TransportButton(icon: "stop.fill", help: "S") {
+            TransportButton(icon: "stop.fill", help: Loc.t("transport.stop")) {
                 model.stop()
             }
             TransportButton(
                 icon: "repeat",
-                help: "L",
+                help: Loc.t("transport.loop"),
                 tint: model.loop ? Theme.accent : Theme.dim
             ) {
                 model.toggleLoop()
             }
             TransportButton(
                 icon: "location.fill",
-                help: "F",
+                help: Loc.t("transport.follow"),
                 tint: model.followPlayhead ? Theme.accent : Theme.dim
             ) {
                 model.followPlayhead.toggle()
             }
             TransportButton(
                 icon: "scissors",
-                help: "C",
+                help: Loc.t("transport.cut"),
                 tint: model.timelineTool == .cut ? Theme.accent : Theme.dim
             ) {
                 model.timelineTool = model.timelineTool == .cut ? .select : .cut
@@ -78,25 +90,14 @@ struct TransportBar: View {
         }
     }
 
-    // MARK: - Timecode
-
-    private var timecodeDisplay: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(model.transport.timecode)
-                .font(Theme.timecodeFont)
-                .foregroundStyle(model.isRecording ? Theme.red : Theme.text)
-                .monospacedDigit()
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(clockSourceColor)
-                    .frame(width: 5, height: 5)
-                Text(clockSourceLabel)
-                    .font(Theme.monoSmall)
-                    .foregroundStyle(Theme.dim)
-            }
+    private var clockSource: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(clockSourceColor)
+                .frame(width: 5, height: 5)
+            Text(clockSourceLabel)
+                .font(Theme.monoSmall)
+                .foregroundStyle(Theme.dim)
         }
     }
 
@@ -113,45 +114,6 @@ struct TransportBar: View {
         case "music": return Theme.green
         case "sfx": return Theme.blue
         default: return Theme.dim
-        }
-    }
-
-    // MARK: - Info
-
-    private var infoStrip: some View {
-        HStack(spacing: 14) {
-            infoBlock(
-                title: Loc.t("info.next"),
-                value: model.transport.nextCueTimecode ?? "--:--:--:--",
-                detail: model.transport.nextCueName
-            )
-            infoBlock(
-                title: Loc.t("info.remain"),
-                value: formattedRemaining,
-                detail: nil
-            )
-        }
-    }
-
-    private var formattedRemaining: String {
-        guard let remaining = model.transport.remainingSeconds else { return "--:--:--:--" }
-        return FrameMath.timecodeString(frame: remaining * model.transport.fps.value, fps: model.transport.fps)
-    }
-
-    private func infoBlock(title: String, value: String, detail: String?) -> some View {
-        VStack(alignment: .trailing, spacing: 1) {
-            Text(title)
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(Theme.dim)
-            Text(value)
-                .font(Theme.mono)
-                .foregroundStyle(value.hasPrefix("--") ? Theme.dim : Theme.text)
-            if let detail, !detail.isEmpty {
-                Text(detail)
-                    .font(Theme.monoSmall)
-                    .foregroundStyle(Theme.dim)
-                    .lineLimit(1)
-            }
         }
     }
 
@@ -179,20 +141,6 @@ struct TransportBar: View {
                 tint: Theme.blue
             ) {
                 model.recSource = model.recSource == .osc ? .midi : .osc
-            }
-            Chip(
-                title: Loc.t("rec.chip.midi"),
-                isOn: !model.midiDevices.isEmpty,
-                tint: Theme.green
-            ) {
-                model.midiBounce.toggle()
-            }
-            Chip(
-                title: Loc.t("rec.chip.bounce"),
-                isOn: model.midiBounce,
-                tint: Theme.yellow
-            ) {
-                model.midiBounce.toggle()
             }
             Chip(
                 title: "SMPTE",
@@ -225,7 +173,7 @@ struct TransportBar: View {
                 }
             }
             .labelsHidden()
-            .frame(width: 74)
+            .frame(width: 70)
         }
     }
 }

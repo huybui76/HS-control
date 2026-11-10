@@ -51,6 +51,17 @@ extension TimelineView {
         add(menu, Loc.t("menu.cut"), #selector(menuCut))
         add(menu, Loc.t("menu.paste"), #selector(menuPaste))
 
+        // Rename chỉ áp cho cue (không áp cho clip audio).
+        if let cueID = hitCue(at: point),
+           let definitionID = folder?.flattenedCues().first(where: { $0.placement.id == cueID })?.definition.id {
+            menu.addItem(.separator())
+            let renameItem = NSMenuItem(title: Loc.t("cue.rename"),
+                                        action: #selector(menuRenameCue(_:)), keyEquivalent: "")
+            renameItem.target = self
+            renameItem.representedObject = definitionID
+            menu.addItem(renameItem)
+        }
+
         if hasCue || selectedClipID != nil {
             menu.addItem(.separator())
             add(menu, Loc.t("menu.duplicate"), #selector(menuDuplicate))
@@ -75,6 +86,11 @@ extension TimelineView {
         guard let request = sender.representedObject as? CueInsertRequest,
               let laneName = request.laneName else { return }
         onCreateEmptyCue?(request.frame, laneName)
+    }
+
+    @objc func menuRenameCue(_ sender: NSMenuItem) {
+        guard let definitionID = sender.representedObject as? UUID else { return }
+        onRequestRenameCue?(definitionID)
     }
 
     @objc func menuCopy() { onContextAction?(.copy) }

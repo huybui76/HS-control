@@ -76,20 +76,38 @@
 	<string>Bắt đầu</string>
 	<key>cue.addHere</key>
 	<string>Thêm cue tại đây</string>
+	<key>cue.addTemplate</key>
+	<string>Thêm Cue</string>
+	<key>cue.addTemplateHelp</key>
+	<string>Tạo cue mới trong Bài đang chọn</string>
+	<key>cue.dragHint</key>
+	<string>Kéo vào lane V để đặt cue</string>
 	<key>cue.emptyName</key>
 	<string>Cue trống</string>
+	<key>cue.noAddress</key>
+	<string>(chưa có address)</string>
+	<key>cue.noneInSong</key>
+	<string>Chưa có cue trong Bài này</string>
+	<key>cue.rename</key>
+	<string>Đổi tên</string>
 	<key>cue.search</key>
 	<string>Tìm cue…</string>
+	<key>info.current</key>
+	<string>Hiện tại</string>
 	<key>info.next</key>
 	<string>NEXT</string>
 	<key>info.remain</key>
-	<string>REMAIN</string>
+	<string>CÒN LẠI</string>
 	<key>inspector.address</key>
 	<string>OSC Address</string>
 	<key>inspector.apply</key>
 	<string>Áp dụng</string>
 	<key>inspector.args</key>
 	<string>OSC Args</string>
+	<key>inspector.audioTitle</key>
+	<string>Thuộc tính audio</string>
+	<key>inspector.color</key>
+	<string>Màu</string>
 	<key>inspector.duration</key>
 	<string>Độ dài</string>
 	<key>inspector.empty</key>
@@ -102,6 +120,8 @@
 	<string>Tên</string>
 	<key>inspector.note</key>
 	<string>Ghi chú</string>
+	<key>inspector.title</key>
+	<string>Thuộc tính cue</string>
 	<key>inspector.trigger</key>
 	<string>Kích hoạt</string>
 	<key>lane.addAudio</key>
@@ -135,9 +155,19 @@
 	<key>left.cues</key>
 	<string>CUE</string>
 	<key>left.library</key>
-	<string>LIBRARY</string>
+	<string>Nhạc</string>
+	<key>left.open</key>
+	<string>Mở</string>
+	<key>left.openTitle</key>
+	<string>Mở project</string>
+	<key>left.save</key>
+	<string>Lưu</string>
+	<key>left.saveTitle</key>
+	<string>Lưu project</string>
 	<key>left.songs</key>
 	<string>BÀI</string>
+	<key>left.unsaved</key>
+	<string>Chưa lưu — project chưa có file</string>
 	<key>library.addToTimeline</key>
 	<string>Thêm vào timeline</string>
 	<key>library.import</key>
@@ -174,6 +204,8 @@
 	<string>Phát / Tạm dừng</string>
 	<key>menu.redo</key>
 	<string>Làm lại</string>
+	<key>menu.resetZoom</key>
+	<string>Đặt lại thu phóng</string>
 	<key>menu.save</key>
 	<string>Lưu</string>
 	<key>menu.saveAs</key>
@@ -261,6 +293,12 @@ Bật công tắc để bắt đầu nhận.</string>
 	<string>Xác thực hai chiều</string>
 	<key>osc.verifying</key>
 	<string>đang xác thực…</string>
+	<key>panel.lan</key>
+	<string>LAN</string>
+	<key>panel.lan.hint</key>
+	<string>Không có mô phỏng: tab này chỉ thông báo trạng thái. Dùng tab OSC để cấu hình kết nối.</string>
+	<key>panel.lan.notAvailable</key>
+	<string>Chưa có tính năng LAN</string>
 	<key>panel.monitor</key>
 	<string>MON</string>
 	<key>panel.osc</key>
@@ -331,6 +369,8 @@ Bật công tắc để bắt đầu nhận.</string>
 	<string>HS CONTROL · SMALL</string>
 	<key>song.add</key>
 	<string>Thêm Bài</string>
+	<key>song.addHelp</key>
+	<string>Tạo Bài mới độc lập</string>
 	<key>song.defaultName</key>
 	<string>Bài</string>
 	<key>song.delete</key>
@@ -357,14 +397,38 @@ Bật công tắc để bắt đầu nhận.</string>
 	<string>Đã lưu</string>
 	<key>timeline.empty</key>
 	<string>Thả file audio vào lane A, hoặc bấm Play để bắt đầu</string>
+	<key>toolbar.cut</key>
+	<string>Cắt</string>
+	<key>toolbar.follow</key>
+	<string>Follow</string>
+	<key>toolbar.quickCut</key>
+	<string>Cắt nhanh</string>
+	<key>toolbar.select</key>
+	<string>Chọn</string>
 	<key>topbar.convert</key>
 	<string>Chuyển nhạc</string>
 	<key>topbar.convertHelp</key>
 	<string>Chuyển đổi audio bằng ffmpeg</string>
+	<key>topbar.resetZoomHelp</key>
+	<string>Đặt lại thu phóng về 5 px/s (khung 180 s)</string>
 	<key>topbar.small</key>
 	<string>SMALL</string>
 	<key>topbar.smallHelp</key>
 	<string>Mở cửa sổ SMALL</string>
+	<key>transport.cut</key>
+	<string>Công cụ cắt (C)</string>
+	<key>transport.follow</key>
+	<string>Theo playhead (F)</string>
+	<key>transport.home</key>
+	<string>Về đầu (Home)</string>
+	<key>transport.loop</key>
+	<string>Lặp (L)</string>
+	<key>transport.playPause</key>
+	<string>Phát / Tạm dừng (Space)</string>
+	<key>transport.rewind</key>
+	<string>Lùi 2 giây</string>
+	<key>transport.stop</key>
+	<string>Dừng (S)</string>
 	<key>undo.addClip</key>
 	<string>Thêm clip</string>
 	<key>undo.addCue</key>

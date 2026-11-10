@@ -13,28 +13,22 @@ struct TimelineContainer: NSViewRepresentable {
         Coordinator(model: model)
     }
 
-    func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSScrollView()
-        scrollView.hasVerticalScroller = true
-        scrollView.hasHorizontalScroller = false
-        scrollView.drawsBackground = false
-        scrollView.borderType = .noBorder
-        scrollView.autoresizesSubviews = true
-
-        // documentView phải có kích thước thật, nếu frame = .zero thì NSView không vẽ gì.
-        let view = TimelineView(frame: scrollView.contentView.bounds)
-        view.autoresizingMask = [.width, .height]
-        scrollView.documentView = view
+    /// Trả về CHÍNH TimelineView, không bọc NSScrollView.
+    ///
+    /// NSScrollView sẽ nuốt `scrollWheel` (nó cuộn documentView của nó), làm hỏng cả
+    /// zoom bằng Option+lăn lẫn cuộn dọc/ngang của timeline. Timeline tự vẽ scrollbar
+    /// và tự xử lý sự kiện cuộn nên không cần lớp bọc đó.
+    func makeNSView(context: Context) -> TimelineView {
+        let view = TimelineView(frame: .zero)
         context.coordinator.attach(view: view)
-        return scrollView
+        return view
     }
 
-    func updateNSView(_ scrollView: NSScrollView, context: Context) {
-        guard let view = scrollView.documentView as? TimelineView else { return }
+    func updateNSView(_ view: TimelineView, context: Context) {
         context.coordinator.sync(view: view, model: model)
     }
 
-    static func dismantleNSView(_ scrollView: NSScrollView, coordinator: Coordinator) {
+    static func dismantleNSView(_ view: TimelineView, coordinator: Coordinator) {
         coordinator.detach()
     }
 
@@ -48,6 +42,7 @@ struct TimelineContainer: NSViewRepresentable {
         private var lastPlayheadFrame: Double = -1
         private var lastViewStart: CGFloat = -1
         private var lastPixelsPerSecond: CGFloat = -1
+        private var lastVerticalOffset: CGFloat = -1
         private var lastFolderRevision = 0
 
         init(model: AppModel) {
@@ -73,9 +68,6 @@ struct TimelineContainer: NSViewRepresentable {
             }
             view.onEndDrag = { [weak self] in
                 self?.model.endInteraction()
-            }
-            view.onMoveCue = { [weak self] id, frame in
-                self?.model.updateCuePlacement(id, frame: frame)
             }
             view.onMoveSelectedCues = { [weak self] delta in
                 self?.model.moveSelectedCues(by: delta)
@@ -119,6 +111,28 @@ struct TimelineContainer: NSViewRepresentable {
                     self.model.addAudioClip(songID: songID, laneID: laneID, atTimelineSeconds: seconds)
                 }
             }
+            view.onDropCueTemplate = { [weak self] templateID, frame, laneName in
+                self?.model.instantiateCue(templateID: templateID, atFrame: frame, laneName: laneName)
+            }
+            view.onDropSongID = { [weak self] songID, seconds, laneID in
+                self?.model.addAudioClip(songID: songID, laneID: laneID, atTimelineSeconds: seconds)
+            }
+            view.onVerticalOffsetChange = { [weak self] offset in
+                self?.model.verticalScrollOffset = offset
+            }
+            view.onResizeCue = { [weak self] id, edge, frame in
+                self?.model.resizeCue(id, edge: edge, toFrame: frame)
+            }
+            view.onMoveCueTo = { [weak self] id, frame, lane in
+                self?.model.moveCue(id, toFrame: frame, toLaneName: lane)
+            }
+            view.onRequestRenameCue = { [weak self] definitionID in
+                guard let self else { return }
+                self.model.renamingCueID = definitionID
+                if let folderID = self.model.activeFolderID {
+                    self.model.expandedFolderIDs.insert(folderID)
+                }
+            }
             view.rebuildRows()
         }
 
@@ -147,6 +161,7 @@ struct TimelineContainer: NSViewRepresentable {
             let dataChanged = signature != lastSignature
             let viewportChanged = model.viewStartSeconds != Double(lastViewStart)
                 || model.timelinePixelsPerSecond != Double(lastPixelsPerSecond)
+                || model.verticalScrollOffset != Double(lastVerticalOffset)
 
             if dataChanged {
                 lastSignature = signature
@@ -164,9 +179,13 @@ struct TimelineContainer: NSViewRepresentable {
                 view.fps = fps
                 view.pixelsPerSecond = CGFloat(model.timelinePixelsPerSecond)
                 view.viewStartSeconds = CGFloat(model.viewStartSeconds)
+                view.verticalScrollOffset = CGFloat(model.verticalScrollOffset)
                 view.peaks = model.peaksSnapshot()
+                // Lane được đặt lại y theo offset dọc mới.
+                view.rebuildRows()
                 lastViewStart = CGFloat(model.viewStartSeconds)
                 lastPixelsPerSecond = CGFloat(model.timelinePixelsPerSecond)
+                lastVerticalOffset = CGFloat(model.verticalScrollOffset)
                 view.needsLayout = true
                 view.needsDisplay = true
             }

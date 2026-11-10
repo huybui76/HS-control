@@ -14,16 +14,19 @@ struct MainWindow: View {
                 LeftPanel()
                     .frame(minWidth: 240, idealWidth: 268, maxWidth: 360)
                 VStack(spacing: 0) {
+                    // Hierarchy giống HS TIMECODE: HIỆN TẠI / NEXT / CÒN LẠI ở trên cùng.
+                    TimelineHeader()
+                    Divider().overlay(Theme.line)
                     TransportBar()
                     Divider().overlay(Theme.line)
-                    // Thanh thêm lane nằm NGOÀI timeline, ngay trên timeline.
+                    // Thanh thao tác timeline + thêm lane, nằm NGOÀI vùng cuộn timeline.
                     LaneToolbar()
                     Divider().overlay(Theme.line)
                     TimelineContainer()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     Divider().overlay(Theme.line)
                     InspectorPanel()
-                        .frame(height: 186)
+                        .frame(height: 196)
                 }
                 .frame(minWidth: 520)
                 RightPanel()
@@ -131,6 +134,16 @@ private struct ZoomControl: View {
             ), in: 0...1)
             .frame(width: 90)
             Image(systemName: "plus.magnifyingglass").font(.system(size: 10)).foregroundStyle(Theme.dim)
+            Button {
+                model.resetZoom()
+            } label: {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.system(size: 10))
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(Theme.dim)
+            .help(Loc.t("topbar.resetZoomHelp"))
+            .accessibilityLabel(Loc.t("menu.resetZoom"))
         }
     }
 }

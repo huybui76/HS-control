@@ -29,6 +29,13 @@ public struct CueDefinition: Codable, Identifiable, Equatable, Sendable {
     public var note: String?
     /// Args gửi khi nhả Piano. Rỗng = tự suy ra (xem PianoLogic).
     public var releaseArgs: [OSCArg]?
+    /// Nguồn (template) đã sinh ra definition này, nếu đây là bản sao instance.
+    ///
+    /// nil = cue "gốc": template do người dùng tạo, hoặc cue được REC ghi vào timeline.
+    /// Khác nil = instance sinh ra khi kéo template vào timeline. Nhờ vậy sửa/xoá một
+    /// instance không bao giờ chạm tới template trong danh sách Bài.
+    /// File cũ không có field này -> decode ra nil (tương thích ngược).
+    public var templateID: UUID?
 
     public init(
         id: UUID = UUID(),
@@ -38,7 +45,8 @@ public struct CueDefinition: Codable, Identifiable, Equatable, Sendable {
         mode: CueMode = .trigger,
         color: String? = nil,
         note: String? = nil,
-        releaseArgs: [OSCArg]? = nil
+        releaseArgs: [OSCArg]? = nil,
+        templateID: UUID? = nil
     ) {
         self.id = id
         self.name = name
@@ -48,6 +56,7 @@ public struct CueDefinition: Codable, Identifiable, Equatable, Sendable {
         self.color = color
         self.note = note
         self.releaseArgs = releaseArgs
+        self.templateID = templateID
     }
 
     public init(from decoder: any Decoder) throws {
@@ -60,6 +69,7 @@ public struct CueDefinition: Codable, Identifiable, Equatable, Sendable {
         color = try? c.decodeIfPresent(String.self, forKey: .color)
         note = try? c.decodeIfPresent(String.self, forKey: .note)
         releaseArgs = try? c.decodeIfPresent([OSCArg].self, forKey: .releaseArgs)
+        templateID = try? c.decodeIfPresent(UUID.self, forKey: .templateID)
     }
 }
 

@@ -101,6 +101,13 @@ extension TimelineView {
 
             context.setFillColor(color.withAlphaComponent(cue.placement.isEnabled ? 0.85 : 0.25).cgColor)
             context.fill(rect)
+
+            // Tay nắm hai mép: chỉ vẽ khi cue đủ rộng để không lấn hết phần move.
+            if width >= Self.cueEdgeWidth * 3 {
+                context.setFillColor(NSColor(Theme.text).withAlphaComponent(0.55).cgColor)
+                context.fill(CGRect(x: rect.minX + 1, y: rect.minY + 4, width: 2, height: rect.height - 8))
+                context.fill(CGRect(x: rect.maxX - 3, y: rect.minY + 4, width: 2, height: rect.height - 8))
+            }
             if isSelected {
                 context.setStrokeColor(NSColor(Theme.text).cgColor)
                 context.setLineWidth(1.5)

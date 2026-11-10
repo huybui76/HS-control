@@ -76,10 +76,20 @@ extension AppModel {
     }
 
     /// Thêm clip vào lane audio hiện có. Mỗi lần thả là một instance mới.
-    func addAudioClip(songID: UUID, laneID: UUID, atTimelineSeconds: Double, type: AudioClipType = .music) {
-        guard var folder = activeFolder else { return }
+    ///
+    /// Chỉ nhận A lane ĐANG TỒN TẠI và không khoá. Không tự tạo lane mới, không đổi
+    /// sang V/R khi thả sai chỗ — trả false để tầng view biết drop bị từ chối.
+    @discardableResult
+    func addAudioClip(songID: UUID, laneID: UUID, atTimelineSeconds: Double, type: AudioClipType = .music) -> Bool {
+        guard var folder = activeFolder,
+              let lane = folder.lane(withID: laneID),
+              lane.kind == .audio else { return false }
+        guard !lane.isLocked else {
+            statusMessage = Loc.t("lane.lockedHint")
+            return false
+        }
         let duration = project.song(withID: songID)?.duration ?? 0
-        guard duration > 0 else { return }
+        guard duration > 0 else { return false }
         let clip = AudioClip(
             songID: songID,
             laneID: laneID,
@@ -91,6 +101,7 @@ extension AppModel {
         folder.audioClips.append(clip)
         commitFolder(folder, label: Loc.t("undo.addClip"))
         selectedClipID = clip.id
+        return true
     }
 
     // MARK: - Bài
@@ -105,6 +116,7 @@ extension AppModel {
         project.activeSongID = id
         selectedCueIDs.removeAll()
         selectedClipID = nil
+        verticalScrollOffset = 0
         engine.selectFolder(id: id)
         refreshTransport()
         markDirty()
@@ -116,6 +128,12 @@ extension AppModel {
         project.songs.append(folder)
         selectedFolderID = folder.id
         project.activeSongID = folder.id
+        // Đổi Bài = đổi context: bỏ selection cũ để Inspector không giữ đối tượng
+        // của Bài trước (id không tồn tại trong Bài mới nên nội dung sẽ trống,
+        // nhưng để id rác trong selection là state bẩn).
+        selectedCueIDs.removeAll()
+        selectedClipID = nil
+        verticalScrollOffset = 0
         engine.setProject(project, resetTransport: false)
         engine.selectFolder(id: folder.id)
         markDirty()
@@ -274,6 +292,7 @@ extension AppModel {
     ///
     /// Address rỗng nên `sendCue` bỏ qua — cue trống không bao giờ bắn OSC sai.
     /// Dùng để đặt chỗ trước rồi điền address/args trong Inspector.
+    /// Duration mặc định 3 giây THEO TIMELINE (quy ra frame theo fps, không theo zoom).
     @discardableResult
     func createEmptyCue(atFrame frame: Int, laneName: String) -> UUID? {
         guard var folder = activeFolder else { return nil }
@@ -292,6 +311,7 @@ extension AppModel {
         let placement = CuePlacement(
             cueID: definition.id,
             frame: max(0, frame),
+            durationFrames: defaultCueDurationFrames,
             laneName: laneName
         )
         folder.placements.append(placement)

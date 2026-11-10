@@ -76,10 +76,24 @@
 	<string>Start</string>
 	<key>cue.addHere</key>
 	<string>Add cue here</string>
+	<key>cue.addTemplate</key>
+	<string>Add Cue</string>
+	<key>cue.addTemplateHelp</key>
+	<string>Create a new cue in the selected song</string>
+	<key>cue.dragHint</key>
+	<string>Drag into a V lane to place the cue</string>
 	<key>cue.emptyName</key>
 	<string>Empty cue</string>
+	<key>cue.noAddress</key>
+	<string>(no address)</string>
+	<key>cue.noneInSong</key>
+	<string>No cues in this song yet</string>
+	<key>cue.rename</key>
+	<string>Rename</string>
 	<key>cue.search</key>
 	<string>Search cues…</string>
+	<key>info.current</key>
+	<string>Current</string>
 	<key>info.next</key>
 	<string>NEXT</string>
 	<key>info.remain</key>
@@ -90,6 +104,10 @@
 	<string>Apply</string>
 	<key>inspector.args</key>
 	<string>OSC Args</string>
+	<key>inspector.audioTitle</key>
+	<string>Audio properties</string>
+	<key>inspector.color</key>
+	<string>Color</string>
 	<key>inspector.duration</key>
 	<string>Duration</string>
 	<key>inspector.empty</key>
@@ -102,6 +120,8 @@
 	<string>Name</string>
 	<key>inspector.note</key>
 	<string>Note</string>
+	<key>inspector.title</key>
+	<string>Cue properties</string>
 	<key>inspector.trigger</key>
 	<string>Trigger</string>
 	<key>lane.addAudio</key>
@@ -135,9 +155,19 @@
 	<key>left.cues</key>
 	<string>CUE</string>
 	<key>left.library</key>
-	<string>LIBRARY</string>
+	<string>Music</string>
+	<key>left.open</key>
+	<string>Open</string>
+	<key>left.openTitle</key>
+	<string>Open project</string>
+	<key>left.save</key>
+	<string>Save</string>
+	<key>left.saveTitle</key>
+	<string>Save project</string>
 	<key>left.songs</key>
 	<string>SONGS</string>
+	<key>left.unsaved</key>
+	<string>Not saved — project has no file</string>
 	<key>library.addToTimeline</key>
 	<string>Add to timeline</string>
 	<key>library.import</key>
@@ -174,6 +204,8 @@
 	<string>Play / Pause</string>
 	<key>menu.redo</key>
 	<string>Redo</string>
+	<key>menu.resetZoom</key>
+	<string>Reset Zoom</string>
 	<key>menu.save</key>
 	<string>Save</string>
 	<key>menu.saveAs</key>
@@ -261,6 +293,12 @@ Turn it on to start receiving.</string>
 	<string>Two-way verify</string>
 	<key>osc.verifying</key>
 	<string>verifying…</string>
+	<key>panel.lan</key>
+	<string>LAN</string>
+	<key>panel.lan.hint</key>
+	<string>No simulation: this tab only reports status. Use the OSC tab to configure connections.</string>
+	<key>panel.lan.notAvailable</key>
+	<string>LAN is not implemented yet</string>
 	<key>panel.monitor</key>
 	<string>MON</string>
 	<key>panel.osc</key>
@@ -331,6 +369,8 @@ Turn it on to start receiving.</string>
 	<string>HS CONTROL · SMALL</string>
 	<key>song.add</key>
 	<string>Add song</string>
+	<key>song.addHelp</key>
+	<string>Create a new independent song</string>
 	<key>song.defaultName</key>
 	<string>Song</string>
 	<key>song.delete</key>
@@ -357,14 +397,38 @@ Turn it on to start receiving.</string>
 	<string>Saved</string>
 	<key>timeline.empty</key>
 	<string>Drop audio files onto an A lane, or press Play to start</string>
+	<key>toolbar.cut</key>
+	<string>Cut</string>
+	<key>toolbar.follow</key>
+	<string>Follow</string>
+	<key>toolbar.quickCut</key>
+	<string>Quick cut</string>
+	<key>toolbar.select</key>
+	<string>Select</string>
 	<key>topbar.convert</key>
 	<string>Convert</string>
 	<key>topbar.convertHelp</key>
 	<string>Convert audio with ffmpeg</string>
+	<key>topbar.resetZoomHelp</key>
+	<string>Reset zoom to 5 px/s (180 s view)</string>
 	<key>topbar.small</key>
 	<string>SMALL</string>
 	<key>topbar.smallHelp</key>
 	<string>Open SMALL window</string>
+	<key>transport.cut</key>
+	<string>Cut tool (C)</string>
+	<key>transport.follow</key>
+	<string>Follow playhead (F)</string>
+	<key>transport.home</key>
+	<string>Go to start (Home)</string>
+	<key>transport.loop</key>
+	<string>Loop (L)</string>
+	<key>transport.playPause</key>
+	<string>Play / Pause (Space)</string>
+	<key>transport.rewind</key>
+	<string>Rewind 2 seconds</string>
+	<key>transport.stop</key>
+	<string>Stop (S)</string>
 	<key>undo.addClip</key>
 	<string>Add clip</string>
 	<key>undo.addCue</key>

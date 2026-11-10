@@ -35,6 +35,11 @@ struct InspectorPanel: View {
 
 // MARK: - Cue inspector
 
+/// Inspector cue theo layout HS TIMECODE: TÊN / KÍCH HOẠT / ĐỘ DÀI / OSC / THAM SỐ,
+/// hàng chọn mode (Trigger/Piano/Float), dải màu, và công tắc hiển thị.
+///
+/// Chỉ bind vào field model THỰC SỰ có: name, frame, durationFrames, address, args,
+/// mode, color, isEnabled. Không thêm control giả (ví dụ "PHÁT NGAY" không có API riêng).
 private struct CueInspector: View {
     @Environment(AppModel.self) private var model
     let definition: CueDefinition
@@ -48,73 +53,147 @@ private struct CueInspector: View {
     @State private var mode: CueMode = .trigger
     @State private var note: String = ""
 
+    /// Bảng màu cố định — cùng tập cho mọi cue để operator nhận diện nhanh.
+    private static let palette: [String] = [
+        "#ff8a00", "#ffd24a", "#b6e04a", "#2ee06f", "#4fe0c8",
+        "#4f8cff", "#8a6bff", "#c46bff", "#ff5fa8", "#ff3b3b",
+        "#9a9aa5", "#5c5c66"
+    ]
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    fieldLabel(Loc.t("inspector.name")) {
-                        TextField("", text: $name)
-                            .textFieldStyle(.plain)
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Text(Loc.t("inspector.title"))
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Theme.dim)
+                    .textCase(.uppercase)
+                    .tracking(0.8)
+                Spacer()
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 7)
+            .padding(.bottom, 3)
+
+            ScrollView {
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) {
+                        fieldLabel(Loc.t("inspector.name")) {
+                            TextField("", text: $name)
+                                .textFieldStyle(.plain)
+                                .onSubmit(apply)
+                        }
+                        fieldLabel(Loc.t("inspector.trigger")) {
+                            TextField("", text: $frameText)
+                                .textFieldStyle(.plain)
+                                .onSubmit(apply)
+                        }
+                        fieldLabel(Loc.t("inspector.duration")) {
+                            TextField("", text: $durationText)
+                                .textFieldStyle(.plain)
+                                .onSubmit(apply)
+                        }
+                        Toggle(Loc.t("inspector.enabled"), isOn: Binding(
+                            get: { placement.isEnabled },
+                            set: { model.updateCuePlacement(placement.id, enabled: $0) }
+                        ))
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .fixedSize()
                     }
-                    fieldLabel(Loc.t("inspector.trigger")) {
-                        TextField("", text: $frameText)
-                            .textFieldStyle(.plain)
-                            .onSubmit(apply)
+
+                    HStack(spacing: 10) {
+                        fieldLabel(Loc.t("inspector.address")) {
+                            TextField("", text: $address)
+                                .textFieldStyle(.plain)
+                                .font(Theme.mono)
+                                .onSubmit(apply)
+                        }
+                        fieldLabel(Loc.t("inspector.args")) {
+                            TextField("", text: $argsText)
+                                .textFieldStyle(.plain)
+                                .font(Theme.mono)
+                                .onSubmit(apply)
+                        }
+                        fieldLabel(Loc.t("inspector.note")) {
+                            TextField("", text: $note)
+                                .textFieldStyle(.plain)
+                                .onSubmit(apply)
+                        }
                     }
-                    fieldLabel(Loc.t("inspector.duration")) {
-                        TextField("", text: $durationText)
-                            .textFieldStyle(.plain)
-                            .onSubmit(apply)
-                    }
-                    fieldLabel(Loc.t("inspector.mode")) {
-                        Picker("", selection: $mode) {
+
+                    HStack(spacing: 10) {
+                        // Mode: 3 nút thay vì Picker để bấm nhanh khi vận hành.
+                        HStack(spacing: 4) {
                             ForEach(CueMode.allCases, id: \.self) { value in
-                                Text(value.label).tag(value)
+                                modeButton(value)
                             }
                         }
-                        .labelsHidden()
-                    }
-                }
 
-                HStack(spacing: 10) {
-                    fieldLabel(Loc.t("inspector.address")) {
-                        TextField("", text: $address)
-                            .textFieldStyle(.plain)
-                            .font(Theme.mono)
-                            .onSubmit(apply)
-                    }
-                    Toggle(Loc.t("inspector.enabled"), isOn: Binding(
-                        get: { placement.isEnabled },
-                        set: { model.updateCuePlacement(placement.id, enabled: $0) }
-                    ))
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                }
+                        Divider().frame(height: 16).overlay(Theme.line)
 
-                HStack(spacing: 10) {
-                    fieldLabel(Loc.t("inspector.args")) {
-                        TextField("", text: $argsText)
-                            .textFieldStyle(.plain)
-                            .font(Theme.mono)
-                            .onSubmit(apply)
+                        // Màu cue: ghi vào `definition.color`.
+                        HStack(spacing: 4) {
+                            Text(Loc.t("inspector.color"))
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(Theme.dim)
+                            ForEach(Self.palette, id: \.self) { hex in
+                                colorSwatch(hex)
+                            }
+                        }
+
+                        Spacer(minLength: 0)
+
+                        Button(Loc.t("inspector.apply")) { apply() }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                     }
-                    fieldLabel(Loc.t("inspector.note")) {
-                        TextField("", text: $note)
-                            .textFieldStyle(.plain)
-                            .onSubmit(apply)
-                    }
-                    Button(Loc.t("inspector.apply")) {
-                        apply()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
+                .padding(10)
             }
-            .padding(10)
         }
         .onAppear(perform: load)
         .onChange(of: placement.id) { _, _ in load() }
         .onChange(of: definition.id) { _, _ in load() }
+    }
+
+    private func modeButton(_ value: CueMode) -> some View {
+        let isOn = mode == value
+        return Button {
+            mode = value
+            apply()
+        } label: {
+            Text(value.label)
+                .font(.system(size: 10, weight: .semibold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .foregroundStyle(isOn ? Theme.accent : Theme.dim)
+                .background(isOn ? Theme.accent.opacity(0.14) : Theme.panel2)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4)
+                        .strokeBorder(isOn ? Theme.accent.opacity(0.55) : Theme.line, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func colorSwatch(_ hex: String) -> some View {
+        let isOn = (definition.color ?? "") == hex
+        return Button {
+            var updated = definition
+            updated.color = hex
+            model.updateCueDefinition(updated)
+        } label: {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Color(hex: hex))
+                .frame(width: 13, height: 13)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 2)
+                        .strokeBorder(isOn ? Theme.text : Color.clear, lineWidth: 1.5)
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     private func load() {
@@ -172,7 +251,20 @@ private struct AudioInspector: View {
     @State private var muted = false
 
     var body: some View {
-        ScrollView {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Text(Loc.t("inspector.audioTitle"))
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Theme.dim)
+                    .textCase(.uppercase)
+                    .tracking(0.8)
+                Spacer()
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 7)
+            .padding(.bottom, 3)
+
+            ScrollView {
             VStack(spacing: 8) {
                 HStack(spacing: 10) {
                     Text(songName)
@@ -230,6 +322,7 @@ private struct AudioInspector: View {
                 }
             }
             .padding(10)
+            }
         }
         .onAppear(perform: load)
         .onChange(of: clip.id) { _, _ in load() }

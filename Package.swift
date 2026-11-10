@@ -45,6 +45,11 @@ let package = Package(
             name: "HSControlCoreTests",
             dependencies: ["HSControlCore"],
             path: "Tests/HSControlCoreTests"
+        ),
+        .testTarget(
+            name: "HSControlAppTests",
+            dependencies: ["HSControl"],
+            path: "Tests/HSControlAppTests"
         )
     ]
 )

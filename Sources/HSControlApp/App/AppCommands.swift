@@ -15,18 +15,18 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button(Loc.t("menu.newProject")) { newProject() }
+            Button(Loc.t("menu.newProject")) { ProjectFileActions.newProject(model) }
                 .keyboardShortcut("n", modifiers: .command)
 
-            Button(Loc.t("menu.open")) { openProject() }
+            Button(Loc.t("menu.open")) { ProjectFileActions.open(model) }
                 .keyboardShortcut("o", modifiers: .command)
 
             Divider()
 
-            Button(Loc.t("menu.save")) { saveProject() }
+            Button(Loc.t("menu.save")) { ProjectFileActions.save(model) }
                 .keyboardShortcut("s", modifiers: .command)
 
-            Button(Loc.t("menu.saveAs")) { saveProjectAs() }
+            Button(Loc.t("menu.saveAs")) { ProjectFileActions.saveAs(model) }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
         }
 
@@ -71,6 +71,9 @@ struct AppCommands: Commands {
                 .keyboardShortcut("+", modifiers: .command)
             Button(Loc.t("menu.zoomOut")) { model.timelinePixelsPerSecond /= 1.25 }
                 .keyboardShortcut("-", modifiers: .command)
+            Divider()
+            Button(Loc.t("menu.resetZoom")) { model.resetZoom() }
+                .keyboardShortcut("0", modifiers: .command)
         }
 
         CommandMenu(Loc.t("menu.tools")) {
@@ -80,37 +83,7 @@ struct AppCommands: Commands {
         }
     }
 
-    // MARK: - File
-
-    private func newProject() {
-        model.replaceProject(.empty())
-    }
-
-    private func openProject() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.init(filenameExtension: "hsc") ?? .json]
-        panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url {
-            model.loadProject(from: url)
-        }
-    }
-
-    private func saveProject() {
-        if model.documentURL == nil {
-            saveProjectAs()
-        } else {
-            model.saveProject()
-        }
-    }
-
-    private func saveProjectAs() {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "show.hsc"
-        panel.allowedContentTypes = [.init(filenameExtension: "hsc") ?? .json]
-        if panel.runModal() == .OK, let url = panel.url {
-            model.saveProject(to: url)
-        }
-    }
+    // MARK: - Tools
 
     private func openSmallWindow() {
         SmallWindowController.shared.show(model: model)

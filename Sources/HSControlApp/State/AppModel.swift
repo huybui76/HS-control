@@ -46,12 +46,13 @@ final class AppModel {
     var followPlayhead = false
 
     enum RightTab: String, CaseIterable, Identifiable {
-        case osc, record, monitor
+        case osc, lan, record, monitor
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .osc: return Loc.t("panel.osc")
+            case .lan: return Loc.t("panel.lan")
             case .record: return Loc.t("panel.record")
             case .monitor: return Loc.t("panel.monitor")
             }
@@ -109,6 +110,12 @@ final class AppModel {
     var rowHeight: Double = 46
     var viewPixelsPerSecond: Double?
     var viewStartSecondsStored: Double = 0
+    /// Cuộn dọc của RIÊNG timeline (không phải cuộn cửa sổ/sidebar). 0 = lane trên cùng.
+    var verticalScrollOffset: Double = 0
+    /// Bài đang mở rộng danh sách cue trong panel trái. Cho phép nhiều Bài cùng mở.
+    var expandedFolderIDs: Set<UUID> = []
+    /// Cue definition đang được đổi tên inline (double-click / context menu).
+    var renamingCueID: UUID?
     var converterVisibleStored = false
     var waveformStore = WaveformStore()
     var peakLevels: [UUID: [PeakLevel]] = [:]

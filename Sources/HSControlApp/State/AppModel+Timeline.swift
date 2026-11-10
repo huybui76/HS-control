@@ -9,6 +9,22 @@ extension AppModel {
     static let minPixelsPerSecond: Double = 0.5
     static let maxPixelsPerSecond: Double = 800
     static let defaultViewportSeconds: Double = 180
+    /// Bề rộng pixel quy ước cho viewport mặc định (5 px/s x 180 s = 900 px).
+    static let defaultViewportWidth: Double = 900
+
+    /// Zoom mặc định = 180 s trên 900 px = 5 px/s.
+    ///
+    /// KHÔNG phải midpoint của slider logarit: 50% slider tương ứng ~20 px/s (~45 s).
+    /// Vì vậy "Reset Zoom" phải set thẳng px/s, không kéo slider về 0.5.
+    static var defaultPixelsPerSecond: Double {
+        defaultViewportWidth / defaultViewportSeconds
+    }
+
+    /// Độ dài viewport theo bề rộng quy ước ở trên (giây).
+    var viewportSeconds: Double {
+        guard timelinePixelsPerSecond > 0 else { return Self.defaultViewportSeconds }
+        return Self.defaultViewportWidth / timelinePixelsPerSecond
+    }
 
     /// 0...1 <-> px/s theo thang log.
     var zoomSlider: Double {
@@ -31,11 +47,20 @@ extension AppModel {
         zoomSlider = value
     }
 
+    /// Đưa timeline về khung nhìn mặc định: 5 px/s (~180 s), bắt đầu từ 0 s.
+    ///
+    /// Chỉ đụng state XEM (zoom/scroll). KHÔNG đụng project duration, vị trí cue/audio
+    /// hay playhead — nên reset khi đang phát không làm nhảy timecode.
+    func resetZoom() {
+        viewPixelsPerSecond = Self.defaultPixelsPerSecond
+        viewStartSeconds = 0
+    }
+
     /// Pixels per second hiện tại (mặc định tính theo viewport 180s).
     var timelinePixelsPerSecond: Double {
         get {
             if let stored = viewPixelsPerSecond { return stored }
-            return 900.0 / Self.defaultViewportSeconds
+            return Self.defaultPixelsPerSecond
         }
         set {
             viewPixelsPerSecond = min(max(newValue, Self.minPixelsPerSecond), Self.maxPixelsPerSecond)
@@ -293,6 +318,7 @@ extension AppModel {
         folder.placements.append(CuePlacement(
             cueID: definition.id,
             frame: frame,
+            durationFrames: defaultCueDurationFrames,
             laneName: recLaneName
         ))
         commitFolder(folder, label: Loc.t("undo.addCue"))
